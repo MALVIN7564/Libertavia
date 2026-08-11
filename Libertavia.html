@@ -1,0 +1,3626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'unsafe-inline';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob:;
+  media-src 'self' data:;
+  connect-src 'self' https://*.wikipedia.org https://api.mymemory.translated.net https://translate.googleapis.com https://tatoeba.elnu.com https://nolanmomsucks.miha7265.workers.dev;
+  frame-src 'none';
+  object-src 'none';
+  base-uri 'self';
+">
+<meta name="theme-color" content="#2b241d">
+<title>Libertavia — word trainer</title>
+<style>
+  :root{
+    --bg:#2b241d;
+    --panel:#3d352a;
+    --panel-2:#493f32;
+    --line:#6e4e50;
+    --text:#faf6fa;
+    --text-dim:#b6a2c4;
+    --slime:#c3e7f7;
+    --slime-soft:#966090;
+    --slime-glow: rgba(195,231,247,0.4);
+    --teal:#af98bd;
+    --warn:#dcb26e;
+    --danger:#c06682;
+    --glass-bg: rgba(70,61,49,0.5);
+    --glass-border: rgba(255,255,255,0.16);
+    --white-veil: rgba(255,255,255,0.05);
+    --radius-hard:2px;
+    --field-font-size: clamp(1.15rem, 2.4vw + 0.7rem, 1.6rem);
+    --field-pad-y: clamp(14px, 2.4vw, 20px);
+    --field-pad-x: clamp(12px, 3vw, 20px);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+
+  .perf-mode .bg-blob, .perf-mode .bg-stars{ animation:none; }
+  .perf-mode .glass{
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+    filter:none !important;
+  }
+
+  .glass{
+    position:relative;
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    background-image: linear-gradient(165deg, var(--white-veil) 0%, rgba(255,255,255,0) 45%);
+    border-top:1px solid rgba(255,255,255,0.22);
+    border-left:1px solid rgba(255,255,255,0.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.14),
+      inset 0 -1px 0 rgba(0,0,0,0.25);
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.18)) drop-shadow(0 18px 34px rgba(0,0,0,0.38));
+    overflow:hidden;
+    transform-style:preserve-3d;
+    will-change:transform;
+    transition:transform 0.28s cubic-bezier(.2,.8,.3,1);
+  }
+  .glass::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.11) 38%, transparent 56%);
+    transform:translateX(-120%);
+    animation: glass-sheen 8s ease-in-out infinite;
+    pointer-events:none;
+  }
+
+  @keyframes glass-sheen{
+    0%, 65%{ transform:translateX(-120%); }
+    85%{ transform:translateX(15%); }
+    100%{ transform:translateX(120%); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .glass::before{ animation:none; opacity:0; }
+    .glass{ transition:none; }
+  }
+
+  .gear-btn{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:none;
+    background-color:var(--glass-bg);
+    color:var(--text);
+    cursor:pointer;
+    font-size:1.05rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+    padding:0;
+    transition:transform 0.15s ease;
+  }
+  .gear-btn:active{ transform:scale(0.92) rotate(20deg); }
+  .gear-btn.open{ color:var(--slime); }
+
+  .settings-panel{
+    position:fixed;
+    top:64px;
+    right:16px;
+    z-index:70;
+    display:none;
+    flex-direction:column;
+    gap:3px;
+    min-width:220px;
+    padding:8px;
+    border-radius:16px;
+    background:linear-gradient(165deg, rgba(66,57,45,0.98), rgba(42,36,29,0.98));
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(195,231,247,0.22);
+    box-shadow:0 16px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+    animation:settings-panel-in 0.16s ease;
+  }
+  .settings-panel.show{ display:flex; }
+  @keyframes settings-panel-in{
+    from{ opacity:0; transform:translateY(-6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  body:has(.overlay.show) .settings-panel{ display:none; }
+
+  .settings-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    width:100%;
+    font-family:inherit;
+    font-size:0.85rem;
+    text-align:left;
+    padding:10px 12px;
+    border:none;
+    border-radius:11px;
+    background:transparent;
+    color:var(--text);
+    cursor:pointer;
+    transition:background 0.15s ease;
+  }
+  .settings-row:active{ background:rgba(195,231,247,0.12); }
+  .settings-row-icon{
+    font-size:1.1rem;
+    width:24px;
+    text-align:center;
+    flex-shrink:0;
+  }
+  .settings-row-label{ flex:1; }
+
+  @media (max-width:380px){
+    .settings-panel{ right:10px; min-width:200px; }
+    .gen-lang-grid{ grid-template-columns:repeat(2,1fr); }
+    .overlay{ padding:12px; }
+    .overlay-card{ padding:28px 18px; }
+  }
+
+  .sparkle-layer{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:3;
+    overflow:hidden;
+  }
+  .sparkle{
+    position:absolute;
+    opacity:0;
+    animation:sparkle-twinkle 1.7s ease-out forwards;
+  }
+  .sparkle svg{
+    width:100%;
+    height:100%;
+    filter:drop-shadow(0 0 4px rgba(195,231,247,0.75));
+  }
+  @keyframes sparkle-twinkle{
+    0%{ opacity:0; transform:scale(0) rotate(0deg); }
+    35%{ opacity:0.9; transform:scale(1) rotate(45deg); }
+    100%{ opacity:0; transform:scale(0.25) rotate(90deg); }
+  }
+
+  .shooting-star{
+    position:fixed;
+    top:0;
+    left:0;
+    width:0;
+    height:0;
+    pointer-events:none;
+    z-index:3;
+    animation:shooting-fly var(--dur, 1.1s) cubic-bezier(.15,.6,.4,1) forwards;
+  }
+  .shooting-star-body{
+    position:absolute;
+    width:110px;
+    height:2px;
+    transform-origin:left center;
+    background:linear-gradient(90deg, rgba(255,255,255,0.95), rgba(195,231,247,0.5) 45%, transparent 100%);
+    border-radius:2px;
+  }
+  .shooting-star-body::before{
+    content:"";
+    position:absolute;
+    left:-2px;
+    top:50%;
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:#ffffff;
+    transform:translateY(-50%);
+    box-shadow:0 0 6px 2px rgba(255,255,255,0.85);
+  }
+  @keyframes shooting-fly{
+    0%{ opacity:0; transform:translate(0,0); }
+    10%{ opacity:1; }
+    82%{ opacity:1; }
+    100%{ opacity:0; transform:translate(var(--dx,60vmin), var(--dy,40vmin)); }
+  }
+
+  .butterfly{
+    position:fixed;
+    left:0;
+    top:0;
+    width:0;
+    height:0;
+    pointer-events:none;
+    z-index:5;
+    opacity:0;
+    transition:opacity 1.6s ease, transform 4s cubic-bezier(.45,.05,.3,1);
+  }
+  .butterfly.visible{ opacity:0.92; }
+  .butterfly-inner{
+    position:relative;
+    left:-22px;
+    top:-18px;
+    animation:butterfly-bob 2.6s ease-in-out infinite;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35));
+  }
+  @keyframes butterfly-bob{
+    0%, 100%{ transform:translateY(0) rotate(-4deg); }
+    50%{ transform:translateY(-7px) rotate(4deg); }
+  }
+  .wing{ transform-origin:30px 24px; animation:wing-flap 0.34s ease-in-out infinite alternate; }
+  .butterfly.landed .wing{ animation-duration:1.7s; }
+  @keyframes wing-flap{
+    0%{ transform:scaleX(1); }
+    100%{ transform:scaleX(0.32); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .sparkle-layer, .butterfly{ display:none; }
+  }
+
+  .sound-toggle-btn{
+    border:2px solid var(--line);
+    background:var(--panel);
+    color:var(--text-dim);
+    font-size:0.9rem;
+    padding:9px 10px;
+    border-radius:var(--radius-hard);
+    cursor:pointer;
+    flex-shrink:0;
+    line-height:1;
+  }
+
+  .stats-card{ max-width:440px; text-align:left; }
+  .stats-body{ width:100%; display:flex; flex-direction:column; gap:18px; }
+  .stats-section-title{
+    font-family:'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    font-weight:900;
+    text-transform:uppercase;
+    font-size:0.85rem;
+    letter-spacing:0.03em;
+    color:var(--slime);
+    border-bottom:2px solid var(--line);
+    padding-bottom:6px;
+  }
+  .stats-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .stats-tile{
+    border:2px solid var(--line);
+    border-radius:var(--radius-hard);
+    padding:10px 12px;
+    background:rgba(255,255,255,0.03);
+  }
+  .stats-tile-value{ font-size:1.3rem; font-weight:700; color:var(--text); }
+  .stats-tile-label{ font-size:0.68rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.03em; margin-top:2px; }
+  .stats-hard-list{ display:flex; flex-direction:column; gap:6px; }
+  .stats-hard-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border:1px solid var(--line);
+    border-radius:var(--radius-hard);
+    padding:8px 10px;
+    font-size:0.85rem;
+  }
+  .stats-hard-word{ color:var(--text); font-weight:700; }
+  .stats-hard-tr{ color:var(--text-dim); font-size:0.78rem; }
+  .stats-hard-count{ color:var(--danger); font-size:0.75rem; white-space:nowrap; }
+  .stats-empty{ color:var(--text-dim); font-size:0.85rem; text-align:center; padding:10px 0; }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    letter-spacing:0.01em;
+    -webkit-tap-highlight-color:transparent;
+    overflow-x:hidden;
+    min-height:100vh;
+    min-height:100dvh;
+  }
+
+  h1,h2,.display{
+    font-family:'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    font-weight:900;
+    letter-spacing:-0.02em;
+    text-transform:uppercase;
+  }
+
+  /* ---------- lightweight night background (no video) ---------- */
+  html, body{
+    background:#0a0f24;
+  }
+  .bg-gradient{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    background:linear-gradient(180deg, #0a0f24 0%, #131b3c 38%, #1c2650 68%, #241c3d 100%);
+  }
+  .bg-blobs{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    overflow:hidden;
+    pointer-events:none;
+  }
+  .bg-blob{
+    position:absolute;
+    border-radius:50%;
+    will-change:transform;
+  }
+  .bg-blob-a{
+    width:62vmax; height:62vmax;
+    left:-20vmax; top:-16vmax;
+    background:radial-gradient(circle, rgba(120,95,205,0.30), transparent 70%);
+    animation:blob-drift-a 42s ease-in-out infinite alternate;
+  }
+  .bg-blob-b{
+    width:54vmax; height:54vmax;
+    right:-16vmax; bottom:-12vmax;
+    background:radial-gradient(circle, rgba(55,130,195,0.26), transparent 70%);
+    animation:blob-drift-b 48s ease-in-out infinite alternate;
+  }
+  @keyframes blob-drift-a{
+    0%{ transform:translate(0,0); }
+    100%{ transform:translate(6vw, 7vh); }
+  }
+  @keyframes blob-drift-b{
+    0%{ transform:translate(0,0); }
+    100%{ transform:translate(-5vw, -6vh); }
+  }
+  .bg-stars{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    background-image:
+      radial-gradient(1.6px 1.6px at 10% 15%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 25% 45%, #cfe0ff, transparent),
+      radial-gradient(1.8px 1.8px at 40% 8%, #fff, transparent),
+      radial-gradient(1.3px 1.3px at 55% 30%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 70% 60%, #cfe0ff, transparent),
+      radial-gradient(1.2px 1.2px at 85% 20%, #fff, transparent),
+      radial-gradient(1.7px 1.7px at 92% 75%, #fff, transparent),
+      radial-gradient(1.3px 1.3px at 15% 78%, #cfe0ff, transparent),
+      radial-gradient(1.6px 1.6px at 62% 88%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 35% 65%, #fff, transparent);
+    background-repeat:no-repeat;
+    background-size:100% 100%;
+    animation:star-twinkle 5s ease-in-out infinite alternate;
+  }
+  @keyframes star-twinkle{
+    0%{ opacity:0.55; }
+    100%{ opacity:1; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .bg-blob, .bg-stars{ animation:none; }
+  }
+
+  .noise-veil{
+    position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 0%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.4) 75%);
+  }
+
+  /* ---------- layout ---------- */
+  .app{
+    position:relative;
+    z-index:2;
+    width:100%;
+    max-width:560px;
+    margin:0 auto;
+    min-height:100vh;
+    min-height:100dvh;
+    padding:18px 16px calc(24px + env(safe-area-inset-bottom));
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+
+  @media (min-width:720px){
+    body{ display:flex; }
+    .app{
+      max-width:620px;
+      padding:32px 20px 40px;
+      gap:20px;
+    }
+  }
+
+  header{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px 14px;
+    border-bottom:3px solid var(--line);
+    padding-bottom:14px;
+  }
+  .header-actions{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    max-width:100%;
+  }
+  .brand{
+    font-size:clamp(1.05rem, 3vw + 0.6rem, 1.5rem);
+    line-height:1.15;
+    color:var(--text);
+  }
+  .brand span{ color:var(--slime); text-shadow:0 0 18px var(--slime-glow); }
+
+  .upload-btn{
+    border:2px solid var(--line);
+    background:var(--panel);
+    color:var(--text-dim);
+    font-family:inherit;
+    font-size:clamp(0.62rem, 1.6vw + 0.4rem, 0.72rem);
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    padding:10px clamp(8px, 2vw, 12px);
+    border-radius:var(--radius-hard);
+    cursor:pointer;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .upload-btn:active{ background:var(--panel-2); }
+  input[type=file]{ display:none; }
+
+  .back-to-words-btn{
+    font-family:inherit;
+    font-size:0.7rem;
+    color:var(--slime);
+    background:transparent;
+    border:none;
+    cursor:pointer;
+    letter-spacing:0.03em;
+    padding:4px 0;
+    text-decoration:underline;
+    white-space:nowrap;
+  }
+
+  .status-line{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:6px 10px;
+    font-size:0.75rem;
+    color:var(--text-dim);
+    letter-spacing:0.03em;
+  }
+  .sent-header-actions{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:2px;
+  }
+  .status-line .fname{
+    max-width:60%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .progress-wrap{
+    border:2px solid var(--line);
+    background:var(--panel);
+    border-radius:var(--radius-hard);
+    padding:10px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .progress-label{ font-size:0.72rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.06em;}
+  .progress-count{ font-size:1rem; color:var(--slime); font-weight:700; }
+  .progress-bar-track{
+    height:4px;
+    background:var(--line);
+    border-radius:2px;
+    overflow:hidden;
+    margin-top:8px;
+  }
+  .progress-bar-fill{
+    height:100%;
+    background:var(--slime);
+    width:0%;
+    transition:width 0.4s ease;
+  }
+  .progress-shell{
+    border:2px solid var(--line);
+    background:var(--glass-bg);
+    border-radius:var(--radius-hard);
+    padding:10px 14px;
+  }
+
+  main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  .card{
+    border:3px solid var(--line);
+    background:var(--glass-bg);
+    border-radius:var(--radius-hard);
+    padding:clamp(22px, 4vw, 44px) clamp(18px, 4vw, 38px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:16px;
+    position:relative;
+    width:100%;
+  }
+
+  .ru-word{
+    font-size:clamp(1.7rem, 4vw + 1rem, 2.6rem);
+    text-align:center;
+    line-height:1.15;
+    word-break:break-word;
+  }
+
+  .hint-row{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    min-height:34px;
+  }
+  .hint-btn{
+    border:2px dashed var(--line);
+    background:transparent;
+    color:var(--text-dim);
+    font-family:inherit;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    padding:8px 14px;
+    border-radius:20px;
+    cursor:pointer;
+  }
+  .hint-btn:active{ border-color:var(--slime); color:var(--slime); }
+  .hint-text{
+    display:none;
+    font-size:1.1rem;
+    color:var(--teal);
+    letter-spacing:0.02em;
+    text-align:center;
+  }
+  .hint-text.show{ display:block; }
+
+  .input-wrap{
+    position:relative;
+    width:100%;
+    box-sizing:border-box;
+    border:3px solid var(--line);
+    border-radius:var(--radius-hard);
+    background:var(--bg);
+    transform-origin:center;
+    transition:border-color 0.15s ease, background 0.15s ease;
+  }
+  .input-wrap:has(.answer-input:focus){ border-color:var(--slime); }
+  .input-wrap:has(.answer-input.correct){
+    border-color:var(--slime);
+    background:rgba(177,221,241,0.12);
+    animation:correct-heat 1.4s ease-out;
+  }
+  .input-wrap:has(.answer-input.incorrect){
+    border-color:var(--danger);
+    background:rgba(178,80,107,0.12);
+    animation:shake-incorrect 0.36s ease;
+  }
+  .input-wrap:has(.answer-input.gaveup){
+    border-color:var(--warn);
+    background:rgba(232,178,62,0.14);
+    animation:flicker-gaveup 0.7s ease;
+  }
+
+  .input-clip{
+    position:relative;
+    overflow:hidden;
+    border-radius:var(--radius-hard);
+  }
+
+  .input-clip::after{
+    content:"";
+    position:absolute;
+    left:-8%;
+    right:-8%;
+    top:-40%;
+    height:180%;
+    background:linear-gradient(180deg,
+      rgba(255,255,255,0.75) 0%,
+      rgba(200,235,250,0.96) 10%,
+      rgba(177,221,241,0.9) 45%,
+      rgba(136,82,127,0.68) 75%,
+      rgba(136,82,127,0) 100%);
+    transform:translateY(-130%);
+    opacity:0;
+    pointer-events:none;
+    z-index:4;
+  }
+  .input-wrap:has(.answer-input.correct) .input-clip::after{
+    animation:liquid-pour 1.25s cubic-bezier(.5,0,.25,1) 0.3s both;
+  }
+
+  @keyframes correct-heat{
+    0%{
+      box-shadow:0 0 0 0 rgba(177,221,241,0), inset 0 0 0 0 rgba(177,221,241,0);
+      border-color:var(--line);
+      transform:scale(1);
+    }
+    18%{
+      box-shadow:0 0 8px 1px rgba(177,221,241,0.45), inset 0 0 16px 2px rgba(177,221,241,0.3);
+      border-color:#6fa8c2;
+      transform:scale(1);
+    }
+    30%{
+      box-shadow:0 0 14px 2px rgba(200,235,250,0.7), inset 0 0 24px 4px rgba(200,235,250,0.45);
+      border-color:#9fd4ec;
+      transform:scale(1.028);
+    }
+    38%{
+      box-shadow:0 0 7px 1px rgba(255,255,255,0.95), inset 0 0 20px 3px rgba(255,255,255,0.6);
+      border-color:#ffffff;
+      transform:scale(1.032);
+    }
+    55%{
+      box-shadow:0 0 13px 2px rgba(177,221,241,0.6), inset 0 0 12px 2px rgba(177,221,241,0.32);
+      border-color:var(--slime);
+      transform:scale(1.006);
+    }
+    100%{
+      box-shadow:0 0 0 0 rgba(177,221,241,0), inset 0 0 0 0 rgba(177,221,241,0);
+      border-color:var(--slime);
+      transform:scale(1);
+    }
+  }
+  @keyframes liquid-pour{
+    0%{ transform:translateY(-130%); opacity:0; }
+    8%{ opacity:1; }
+    42%{ transform:translateY(0%); opacity:1; }
+    75%{ transform:translateY(55%); opacity:1; }
+    100%{ transform:translateY(140%); opacity:0; }
+  }
+  @keyframes shake-incorrect{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-8px); }
+    40%{ transform:translateX(7px); }
+    60%{ transform:translateX(-5px); }
+    80%{ transform:translateX(3px); }
+  }
+  @keyframes flicker-gaveup{
+    0%{ opacity:1; }
+    25%{ opacity:0.5; }
+    45%{ opacity:1; }
+    65%{ opacity:0.65; }
+    100%{ opacity:1; }
+  }
+
+  .answer-mask{
+    position:absolute;
+    inset:0;
+    box-sizing:border-box;
+    padding:var(--field-pad-y) var(--field-pad-x);
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    font-family:'Roboto Mono', 'DejaVu Sans Mono', Consolas, 'Courier New', ui-monospace, monospace;
+    font-size:var(--field-font-size);
+    letter-spacing:0.06em;
+    white-space:pre;
+    overflow:hidden;
+    pointer-events:none;
+    user-select:none;
+    z-index:1;
+  }
+  .mask-covered, .mask-rest{
+    color:rgba(245,236,236,0.15);
+  }
+  .mask-hint{
+    color:rgba(177,221,241,0.65);
+    text-shadow:0 0 12px rgba(177,221,241,0.4);
+  }
+
+  .alt-char-hint{
+    position:absolute;
+    bottom:calc(100% + 12px);
+    left:50%;
+    transform:translateX(-50%);
+    background:linear-gradient(165deg, rgba(66,57,45,0.98), rgba(42,36,29,0.98));
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(195,231,247,0.3);
+    box-shadow:0 10px 28px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.07);
+    color:var(--text);
+    font-size:0.78rem;
+    padding:9px 12px;
+    border-radius:13px;
+    white-space:nowrap;
+    pointer-events:none;
+    z-index:5;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    animation:alt-hint-in 0.22s cubic-bezier(.2,.8,.3,1.1);
+  }
+  .alt-char-hint::after{
+    content:"";
+    position:absolute;
+    top:100%;
+    left:50%;
+    transform:translateX(-50%);
+    border:6px solid transparent;
+    border-top-color:rgba(42,36,29,0.98);
+  }
+  .alt-hint-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .alt-hint-row.secondary{ opacity:0.55; }
+  .alt-hint-os{
+    font-size:0.6rem;
+    font-weight:700;
+    letter-spacing:0.05em;
+    border-radius:5px;
+    padding:2px 6px;
+    min-width:28px;
+    text-align:center;
+    background:rgba(255,255,255,0.08);
+    color:var(--text-dim);
+  }
+  .alt-hint-row.primary .alt-hint-os{
+    background:var(--slime);
+    color:#12201f;
+  }
+  .alt-hint-combo{
+    font-weight:600;
+    color:var(--text);
+  }
+  .alt-hint-row.primary .alt-hint-combo{ color:var(--slime); }
+  @keyframes alt-hint-in{
+    from{ opacity:0; transform:translateX(-50%) translateY(4px); }
+    to{ opacity:1; transform:translateX(-50%) translateY(0); }
+  }
+
+  .answer-input{
+    position:relative;
+    z-index:2;
+    width:100%;
+    box-sizing:border-box;
+    font-family:'Roboto Mono', 'DejaVu Sans Mono', Consolas, 'Courier New', ui-monospace, monospace;
+    font-size:var(--field-font-size);
+    padding:var(--field-pad-y) var(--field-pad-x);
+    background:transparent;
+    border:none;
+    border-radius:var(--radius-hard);
+    color:var(--text);
+    text-align:left;
+    outline:none;
+    letter-spacing:0.06em;
+  }
+  .answer-input.correct{ color:var(--slime); }
+  .answer-input.gaveup{ color:var(--warn); }
+
+  .btn-row{
+    display:flex;
+    gap:10px;
+    width:100%;
+  }
+
+  button.action{
+    flex:1;
+    font-family:inherit;
+    font-size:0.95rem;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    padding:16px 10px;
+    border-radius:var(--radius-hard);
+    border:3px solid var(--line);
+    background:var(--panel-2);
+    color:var(--text);
+    cursor:pointer;
+    min-height:56px;
+    transition:transform 0.12s ease, box-shadow 0.2s ease, border-color 0.15s ease;
+  }
+  button.action:active{ transform:translateY(1px); }
+
+  .btn-check{
+    background:var(--slime);
+    border-color:var(--slime);
+    color:#100609;
+    font-weight:700;
+    box-shadow:0 6px 20px rgba(177,221,241,0.28);
+  }
+  .btn-check:active{ box-shadow:0 2px 10px rgba(177,221,241,0.22); }
+  .btn-giveup{
+    background:transparent;
+    color:var(--text-dim);
+    border-color:var(--line);
+    border-style:dashed;
+  }
+  .btn-giveup:active{ border-color:var(--warn); color:var(--warn); }
+  .btn-next{
+    display:none;
+    width:100%;
+    background:var(--slime);
+    border-color:var(--slime);
+    color:#100609;
+    font-weight:700;
+    font-size:1.05rem;
+    padding:18px 10px;
+    border-radius:var(--radius-hard);
+    border:3px solid var(--slime);
+    cursor:pointer;
+    min-height:60px;
+    box-shadow:0 8px 26px rgba(177,221,241,0.32);
+    transition:transform 0.12s ease, box-shadow 0.2s ease;
+  }
+  .btn-next:active{ transform:translateY(1px); box-shadow:0 3px 12px rgba(177,221,241,0.24); }
+
+  .foot-note{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:0.68rem;
+    letter-spacing:0.04em;
+    padding-top:4px;
+  }
+
+  /* ---------- complete overlay ---------- */
+  .overlay{
+    position:fixed;
+    inset:0;
+    z-index:10;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    background:rgba(10,12,9,0.88);
+    backdrop-filter:blur(6px);
+    overflow-y:auto;
+  }
+  .overlay.show{ display:flex; }
+  .overlay-card{
+    border:3px solid var(--slime);
+    background:var(--glass-bg);
+    border-radius:var(--radius-hard);
+    padding:36px 24px;
+    max-width:400px;
+    width:100%;
+    max-height:calc(100vh - 40px);
+    max-height:calc(100dvh - 40px);
+    overflow-y:auto;
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+    box-shadow:0 0 60px var(--slime-glow);
+  }
+  .overlay-title{ font-size:1.6rem; color:var(--slime); }
+  .overlay-sub{ color:var(--text-dim); font-size:0.85rem; line-height:1.5; }
+  .btn-restart{
+    width:100%;
+    font-family:inherit;
+    font-size:1rem;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    padding:16px;
+    background:var(--slime);
+    border:3px solid var(--slime);
+    color:#0a0c09;
+    font-weight:700;
+    border-radius:var(--radius-hard);
+    cursor:pointer;
+    min-height:56px;
+  }
+  .btn-restart:active{ transform:translateY(1px); }
+
+  /* ---------- word generator wizard ---------- */
+  .gen-step{ width:100%; display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .gen-lang-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    width:100%;
+  }
+  .gen-lang-card{
+    padding:10px 6px;
+    border-radius:12px;
+    border:2px solid var(--line);
+    background:var(--panel-2);
+    color:var(--text-dim);
+    font-size:0.78rem;
+    cursor:pointer;
+    transition:border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    text-align:center;
+  }
+  .gen-lang-card.selected{
+    border-color:var(--slime);
+    color:var(--slime);
+    background:rgba(195,231,247,0.14);
+  }
+  .gen-input{
+    width:100%;
+    font-family:inherit;
+    font-size:0.95rem;
+    padding:14px;
+    border-radius:12px;
+    border:2px solid var(--line);
+    background:var(--panel-2);
+    color:var(--text);
+    text-align:left;
+  }
+  .gen-input:focus{ border-color:var(--slime); outline:none; }
+
+  .gen-error-banner{
+    width:100%;
+    border:1px solid var(--danger);
+    background:rgba(192,102,130,0.12);
+    border-radius:12px;
+    padding:12px 14px;
+    text-align:left;
+  }
+  .gen-error-text{ color:var(--danger); font-size:0.85rem; line-height:1.4; }
+  .gen-error-fallback{ color:var(--text-dim); font-size:0.8rem; margin-top:8px; }
+
+  .gen-progress-track{
+    width:100%;
+    height:14px;
+    border-radius:7px;
+    background:var(--panel-2);
+    border:2px solid var(--line);
+    overflow:hidden;
+  }
+  .gen-progress-fill{
+    height:100%;
+    width:0%;
+    background:var(--slime);
+    border-radius:7px;
+    transition:width 0.35s ease;
+  }
+  .gen-progress-pct{ font-size:1.4rem; font-weight:700; color:var(--slime); }
+  /* ---------- stylish scrollbars ---------- */
+  .overlay-card, .gen-review-list, html{
+    scrollbar-width:thin;
+    scrollbar-color:var(--slime-soft) rgba(0,0,0,0.25);
+  }
+  .overlay-card::-webkit-scrollbar,
+  .gen-review-list::-webkit-scrollbar,
+  html::-webkit-scrollbar{
+    width:9px;
+  }
+  .overlay-card::-webkit-scrollbar-track,
+  .gen-review-list::-webkit-scrollbar-track,
+  html::-webkit-scrollbar-track{
+    background:rgba(0,0,0,0.22);
+    border-radius:8px;
+  }
+  .overlay-card::-webkit-scrollbar-thumb,
+  .gen-review-list::-webkit-scrollbar-thumb,
+  html::-webkit-scrollbar-thumb{
+    background:var(--slime-soft);
+    border-radius:8px;
+    border:2px solid transparent;
+    background-clip:padding-box;
+  }
+  .overlay-card::-webkit-scrollbar-thumb:hover,
+  .gen-review-list::-webkit-scrollbar-thumb:hover,
+  html::-webkit-scrollbar-thumb:hover{
+    background:var(--slime);
+    background-clip:padding-box;
+  }
+
+  .gen-review-list{
+    width:100%;
+    max-height:min(50vh, 380px);
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    text-align:left;
+  }
+  .gen-review-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 12px;
+    border-radius:10px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    transition:opacity 0.2s ease;
+  }
+  .gen-review-row.removed{ opacity:0.35; }
+  .gen-review-row.removed .gen-review-target{ text-decoration:line-through; }
+  .gen-review-word{ flex:1; min-width:0; }
+  .gen-review-target{ color:var(--text); font-size:0.92rem; word-break:break-word; }
+  .gen-review-native{ color:var(--text-dim); font-size:0.8rem; word-break:break-word; }
+  .gen-review-row.loading .gen-review-target,
+  .gen-review-row.loading .gen-review-native{ opacity:0.4; }
+  .gen-review-btn{
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    border:none;
+    flex-shrink:0;
+    cursor:pointer;
+    font-size:1rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+  }
+  .gen-btn-remove{ background:var(--danger); color:#2b0a12; }
+
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:calc(20px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(20px);
+    background:var(--panel-2);
+    border:2px solid var(--line);
+    color:var(--text);
+    font-size:0.78rem;
+    padding:10px 16px;
+    border-radius:var(--radius-hard);
+    opacity:0;
+    transition:opacity 0.25s ease, transform 0.25s ease;
+    z-index:20;
+    pointer-events:none;
+    max-width:90%;
+    text-align:center;
+  }
+  .toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .blob-a,.blob-b,.blob-c{ animation:none; }
+    .input-wrap:has(.answer-input.incorrect),
+    .input-wrap:has(.answer-input.correct),
+    .input-wrap:has(.answer-input.gaveup){ animation:none; }
+    .input-wrap:has(.answer-input.correct) .input-clip::after{ animation:none; }
+    .sentence-row.just-done{ animation:none; }
+  }
+
+  /* ---------- mode tabs ---------- */
+  .mode-tabs{
+    display:flex;
+    gap:8px;
+  }
+  .mode-tab{
+    flex:1;
+    font-family:inherit;
+    font-size:0.8rem;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    padding:12px 10px;
+    border:2px solid var(--line);
+    background:var(--panel);
+    color:var(--text-dim);
+    border-radius:var(--radius-hard);
+    cursor:pointer;
+  }
+  .mode-tab.active{
+    background:var(--slime);
+    border-color:var(--slime);
+    color:#100609;
+    font-weight:700;
+  }
+
+  /* ---------- sentence mode ---------- */
+  .sentence-feed{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding-bottom:40vh;
+  }
+
+  .chapter-heading{
+    font-family:'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    font-weight:900;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    font-size:clamp(1.1rem, 3vw, 1.4rem);
+    color:var(--slime);
+    border-bottom:3px solid var(--line);
+    padding-bottom:6px;
+    margin-top:2px;
+  }
+
+  .sentence-row{
+    border:2px solid var(--line);
+    background:var(--glass-bg);
+    border-radius:var(--radius-hard);
+    padding:16px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .sentence-row.active{
+    border-color:var(--slime);
+    background:rgba(33,28,22,0.78);
+    box-shadow:0 0 0 1px rgba(177,221,241,0.18);
+  }
+  .sentence-row.just-done{
+    animation:sentence-flash 0.5s ease;
+  }
+  @keyframes sentence-flash{
+    0%{ background:rgba(177,221,241,0.28); }
+    100%{ background:var(--panel); }
+  }
+
+  .sentence-line-wrap{
+    position:relative;
+  }
+  .sentence-line{
+    position:relative;
+    z-index:1;
+    line-height:1.65;
+    font-size:clamp(1.05rem, 3vw, 1.3rem);
+    font-weight:700;
+    text-align:center;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .sentence-typer{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    opacity:0;
+    border:none;
+    background:transparent;
+    caret-color:transparent;
+    font-size:16px;
+    z-index:2;
+    cursor:text;
+    padding:0;
+    margin:0;
+  }
+  .sent-fog{ color:rgba(243,238,242,0.5); }
+  .sent-correct{ color:#a7d9b8; }
+  .sent-wrong{
+    color:#fbeef0;
+    background:rgba(178,80,107,0.55);
+    border-radius:2px;
+    box-shadow:0 0 0 1px rgba(178,80,107,0.7);
+  }
+  .sent-extra{
+    color:#fbeef0;
+    background:rgba(178,80,107,0.4);
+    text-decoration:underline;
+  }
+  .sent-cursor{
+    box-shadow: inset 2px 0 0 0 var(--slime);
+    animation: cursor-blink 1s steps(1) infinite;
+  }
+  @keyframes cursor-blink{
+    0%, 49%{ box-shadow: inset 2px 0 0 0 var(--slime); }
+    50%, 100%{ box-shadow: inset 2px 0 0 0 transparent; }
+  }
+
+  .sentence-line-done{
+    color:var(--text);
+    line-height:1.65;
+    font-size:clamp(1.05rem, 3vw, 1.3rem);
+    font-weight:700;
+    text-align:center;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+
+  .sentence-translation{
+    color:var(--text-dim);
+    font-size:0.95rem;
+    line-height:1.5;
+    text-align:center;
+    white-space:pre-line;
+  }
+  .sentence-source{
+    font-size:0.65rem;
+    color:var(--text-dim);
+    opacity:0.7;
+    letter-spacing:0.02em;
+    text-align:center;
+  }
+  .sentence-source a{ color:var(--teal); }
+
+  .wiki-divider{
+    color:var(--text-dim);
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .wiki-controls{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .wiki-row{
+    display:flex;
+    gap:10px;
+  }
+  .wiki-label{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    font-size:0.68rem;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+  }
+  .wiki-select{
+    font-family:inherit;
+    font-size:0.9rem;
+    padding:10px 8px;
+    background:var(--bg);
+    color:var(--text);
+    border:2px solid var(--line);
+    border-radius:var(--radius-hard);
+  }
+  .wiki-note{
+    font-size:0.68rem;
+    color:var(--text-dim);
+    line-height:1.5;
+  }
+  .load-more-btn{
+    width:100%;
+    margin-top:6px;
+  }
+  .sent-status{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:0.78rem;
+    padding:8px 0;
+    letter-spacing:0.02em;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+<div class="bg-blobs"><div class="bg-blob bg-blob-a"></div><div class="bg-blob bg-blob-b"></div></div>
+<div class="bg-stars"></div>
+<div class="noise-veil"></div>
+
+<div class="app">
+
+  <header>
+    <h1 class="brand">LIBERT<span>AVIA</span></h1>
+    <div class="header-actions">
+      <button class="upload-btn" id="changeTopicBtn" type="button">Change topic</button>
+      <button class="gear-btn glass" id="settingsGearBtn" type="button" aria-label="Settings and actions" title="Settings">⚙️</button>
+      <input type="file" id="fileInput" accept=".txt,text/plain" style="display:none;">
+    </div>
+  </header>
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tabWords" type="button">Words</button>
+    <button class="mode-tab" id="tabSentences" type="button">Sentences</button>
+  </div>
+
+  <div id="wordModeRoot">
+  <div class="status-line">
+    <span class="fname" id="fileName">No dictionary selected</span>
+  </div>
+
+  <div class="progress-shell glass">
+    <div class="progress-wrap" style="border:none; padding:0;">
+      <span class="progress-label">Words done</span>
+      <span class="progress-count" id="progressCount">0 / 7</span>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <main>
+    <div class="card glass">
+      <div class="ru-word notranslate" id="ruWord" translate="no">—</div>
+
+      <div class="hint-row">
+        <button class="hint-btn" id="hintBtn" type="button">Show word</button>
+        <div class="hint-text notranslate" id="hintText" translate="no"></div>
+      </div>
+
+      <div class="input-wrap" id="wordInputWrap">
+        <div class="alt-char-hint" id="altCharHint" style="display:none;"></div>
+        <div class="input-clip">
+          <div class="answer-mask notranslate" id="answerMask" translate="no"></div>
+          <input
+            class="answer-input notranslate"
+            id="answerInput"
+            type="text"
+            translate="no"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-check" id="checkBtn" type="button">Check</button>
+        <button class="action btn-giveup" id="giveupBtn" type="button">Give up</button>
+      </div>
+
+      <button class="btn-next" id="nextBtn" type="button">Next word →</button>
+    </div>
+
+    <div class="foot-note">Words don't repeat until the whole list is done</div>
+  </main>
+  </div>
+
+  <div id="sentenceModeRoot" style="display:none;">
+    <div class="status-line">
+      <span class="fname" id="sentFileName">No text loaded</span>
+    </div>
+
+    <div class="progress-shell glass">
+      <div class="progress-wrap" style="border:none; padding:0;">
+        <span class="progress-label">Sentences done</span>
+        <span class="progress-count" id="sentProgressCount">0 / 0 · 0 words</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="sentProgressFill"></div>
+      </div>
+    </div>
+
+    <div class="sentence-feed" id="sentenceFeed"></div>
+
+    <div class="sent-status" id="sentStatus" style="display:none;"></div>
+    <button class="action btn-check load-more-btn" id="sentNextBtn" type="button" style="display:none;">Next topic →</button>
+
+    <div class="foot-note" id="sentFootNote" style="display:none;">Text fully completed — scroll back to review</div>
+  </div>
+
+</div>
+
+<div class="overlay" id="sentStartOverlay">
+  <div class="overlay-card glass" style="max-width:460px;">
+    <div class="overlay-title" style="font-size:1.4rem;">Learn words in context</div>
+    <div class="overlay-sub">
+      A word isn't just translated in isolation — it's shown inside a real, living text, exactly where it naturally occurs. That way you instantly see how it behaves in context: which words sit next to it, in what form. For every word from your dictionary, a matching passage is found automatically — no manual searching needed, and the translation of the whole passage is always right below if you forget it. You type directly over the misted text — letters reveal themselves as you type them correctly.<br><br>
+      More passages keep loading in the background as you go.
+    </div>
+
+    <div class="wiki-controls">
+      <div class="wiki-row" id="wikiLangRow">
+        <label class="wiki-label">Learning
+          <select id="wikiTargetLang" class="wiki-select"></select>
+        </label>
+        <label class="wiki-label">My language
+          <select id="wikiNativeLang" class="wiki-select"></select>
+        </label>
+      </div>
+      <div class="wiki-note" id="wikiAutoLangNote" style="display:none;"></div>
+      <button class="action btn-check" id="wikiFetchBtn" type="button" style="width:100%;">Start</button>
+      <div class="wiki-note">Needs internet. Source: Wikipedia, CC BY-SA, article link always shown.</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay show" id="startOverlay">
+  <div class="overlay-card glass">
+    <button class="btn-restart" id="cancelChangeTopicBtn" type="button" style="display:none; width:100%; background:transparent; color:var(--text-dim); border-color:var(--line); margin-bottom:-6px;">✕ Cancel, keep current dictionary</button>
+    <div class="overlay-title" style="font-size:1.4rem;">Let's begin?</div>
+    <div class="overlay-sub" id="continueSavedSub" style="display:none;"></div>
+    <button class="action btn-giveup" id="continueSavedBtn" type="button" style="width:100%; display:none; background:var(--slime); color:#0a0c09; border-color:var(--slime); font-weight:700;">↻ Continue last session</button>
+    <div class="overlay-sub" id="continueSavedDivider" style="opacity:0.65; margin:-6px 0; display:none;">or start fresh</div>
+    <div class="overlay-sub">
+      We can generate words by topic automatically — no need to build a dictionary by hand.
+    </div>
+    <button class="action btn-giveup" id="openGenBtn" type="button" style="width:100%; background:var(--slime); color:#0a0c09; border-color:var(--slime); font-weight:700;">🔍 Generate words by topic</button>
+    <div class="overlay-sub" style="opacity:0.65; margin:-6px 0;">or upload your own file</div>
+    <label class="btn-restart" for="fileInput" style="display:flex; align-items:center; justify-content:center;">Choose .txt file</label>
+    <button class="action btn-giveup" id="startDemoBtn" type="button" style="width:100%;">🎲 Random topic</button>
+    <div class="overlay-sub" id="forgetSavedWrap" style="display:none; margin-top:-8px;">
+      <span id="forgetSavedBtn" style="text-decoration:underline; cursor:pointer;">forget saved data</span>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="genOverlay">
+  <div class="overlay-card glass" style="max-width:480px;">
+
+    <div class="gen-step" id="genStepWelcome">
+      <div class="overlay-title" style="font-size:1.4rem;">Word generator by topic</div>
+      <div class="overlay-sub">We'll find words for your topic and translate them — no need to type a dictionary by hand.</div>
+      <button class="action btn-giveup" id="genStartBtn" type="button" style="width:100%;">Start →</button>
+      <button class="btn-restart" id="genCancel1Btn" type="button" style="width:100%; background:transparent; color:var(--text-dim); border-color:var(--line);">Back</button>
+    </div>
+
+    <div class="gen-step" id="genStepLang" style="display:none;">
+      <div class="overlay-title" style="font-size:1.2rem;">Which languages?</div>
+      <div style="width:100%;">
+        <div class="overlay-sub" style="margin-bottom:6px; text-align:left;">Your native language</div>
+        <div class="gen-lang-grid" id="genNativeGrid"></div>
+      </div>
+      <div style="width:100%;">
+        <div class="overlay-sub" style="margin-bottom:6px; text-align:left;">Language you're learning</div>
+        <div class="gen-lang-grid" id="genTargetGrid"></div>
+      </div>
+      <button class="action btn-giveup" id="genLangNextBtn" type="button" style="width:100%;">Next →</button>
+      <button class="btn-restart" id="genLangBackBtn" type="button" style="width:100%; background:transparent; color:var(--text-dim); border-color:var(--line);">← Back</button>
+    </div>
+
+    <div class="gen-step" id="genStepTopic" style="display:none;">
+      <div class="overlay-title" style="font-size:1.2rem;">What should the words be about?</div>
+      <input type="text" class="gen-input" id="genTopicInput" placeholder="Topic, e.g.: cooking">
+      <button class="action btn-giveup" id="genSearchBtn" type="button" style="width:100%;">Search words →</button>
+      <button class="btn-restart" id="genTopicBackBtn" type="button" style="width:100%; background:transparent; color:var(--text-dim); border-color:var(--line);">← Back</button>
+      <div class="gen-error-banner" id="genErrorBanner" style="display:none;">
+        <div class="gen-error-text" id="genErrorText"></div>
+        <div class="gen-error-fallback" id="genErrorFallback">Instead you can <span id="genErrorFallbackLink" style="text-decoration:underline; cursor:pointer;">upload your own file or try a random topic</span>.</div>
+      </div>
+    </div>
+
+    <div class="gen-step" id="genStepProgress" style="display:none;">
+      <div class="overlay-title" style="font-size:1.2rem;">Searching for words…</div>
+      <div class="gen-progress-track"><div class="gen-progress-fill" id="genProgressFill"></div></div>
+      <div class="gen-progress-pct" id="genProgressPct">0%</div>
+      <div class="overlay-sub" id="genProgressStatus">Looking for a topic…</div>
+    </div>
+
+    <div class="gen-step" id="genStepReview" style="display:none;">
+      <div class="overlay-title" style="font-size:1.2rem;">Review the list</div>
+      <div class="overlay-sub" id="genReviewCount" style="text-align:left; width:100%;">Words found: 0</div>
+      <div class="gen-review-list" id="genReviewList"></div>
+      <div style="display:flex; gap:8px; width:100%;">
+        <button class="btn-restart" id="genRetryBtn" type="button" style="flex:1; background:transparent; color:var(--text-dim); border-color:var(--line);">🔄 Different topic</button>
+        <button class="action btn-giveup" id="genFinishBtn" type="button" style="flex:1; background:var(--slime); color:#0a0c09; border-color:var(--slime); font-weight:700;">✅ Done</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-card glass">
+    <div class="overlay-title">Great work!</div>
+    <div class="overlay-sub">List complete. Every word has been shown at least once — start over to reinforce it.</div>
+    <button class="btn-restart" id="restartBtn" type="button">Start over</button>
+    <button class="action btn-giveup" id="showStatsFromCompleteBtn" type="button" style="width:100%;">Show statistics</button>
+  </div>
+</div>
+
+<div class="overlay" id="statsOverlay">
+  <div class="overlay-card glass stats-card">
+    <div class="overlay-title" style="font-size:1.3rem;">Session statistics</div>
+    <div class="stats-body" id="statsBody"></div>
+    <button class="btn-restart" id="closeStatsBtn" type="button">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="settings-panel" id="settingsPanel">
+  <button class="settings-row" id="soundToggleBtn" type="button" aria-label="Turn sound on or off">
+    <span class="settings-row-icon" id="soundIcon">🔊</span>
+    <span class="settings-row-label">Sound</span>
+  </button>
+  <button class="settings-row" id="statsBtn" type="button" aria-label="Show statistics">
+    <span class="settings-row-icon">📊</span>
+    <span class="settings-row-label">Statistics</span>
+  </button>
+  <button class="settings-row" id="decorToggleBtn" type="button" aria-label="Turn decorative effects on or off">
+    <span class="settings-row-icon" id="decorIcon">✨</span>
+    <span class="settings-row-label">Effects</span>
+  </button>
+  <button class="settings-row" id="exportDictBtn" type="button">
+    <span class="settings-row-icon">⬇️</span>
+    <span class="settings-row-label">Download dictionary</span>
+  </button>
+  <button class="settings-row" id="fabHomeBtn" type="button" style="display:none;">
+    <span class="settings-row-icon">←</span>
+    <span class="settings-row-label">To words</span>
+  </button>
+</div>
+
+<div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+
+<div class="butterfly" id="butterfly" aria-hidden="true">
+  <div class="butterfly-inner">
+    <svg viewBox="0 0 60 50" width="44" height="36">
+      <defs>
+        <linearGradient id="wingGradA" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" style="stop-color:var(--slime)"/>
+          <stop offset="100%" style="stop-color:var(--slime-soft)"/>
+        </linearGradient>
+        <linearGradient id="wingGradB" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" style="stop-color:var(--slime)"/>
+          <stop offset="100%" style="stop-color:var(--teal)"/>
+        </linearGradient>
+      </defs>
+      <g class="wing wing-left">
+        <path d="M30 24 C 12 2, -6 8, 3 26 C 8 38, 24 34, 30 24 Z" fill="url(#wingGradA)" opacity="0.92"/>
+        <path d="M30 24 C 16 19, 4 30, 11 41 C 17 47, 27 38, 30 24 Z" fill="url(#wingGradB)" opacity="0.75"/>
+      </g>
+      <g class="wing wing-right">
+        <path d="M30 24 C 48 2, 66 8, 57 26 C 52 38, 36 34, 30 24 Z" fill="url(#wingGradA)" opacity="0.92"/>
+        <path d="M30 24 C 44 19, 56 30, 49 41 C 43 47, 33 38, 30 24 Z" fill="url(#wingGradB)" opacity="0.75"/>
+      </g>
+      <ellipse cx="30" cy="26" rx="1.6" ry="11" fill="#211c16"/>
+      <circle cx="30" cy="15" r="1.8" fill="#211c16"/>
+    </svg>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var demoWords = [
+    {en:"threat", ru:"threat"},
+    {en:"cybersecurity", ru:"cybersecurity"},
+    {en:"resilience", ru:"resilience"},
+    {en:"breach", ru:"breach"},
+    {en:"encryption", ru:"encryption"},
+    {en:"vulnerability", ru:"vulnerability"},
+    {en:"firewall", ru:"firewall"}
+  ];
+
+  var wordList = demoWords.slice();
+
+  var sessionStats = {
+    wordsAttempted: 0,
+    wordsCorrect: 0,
+    wordsGaveUp: 0,
+    wordStreak: 0,
+    wordBestStreak: 0,
+    wordErrors: {},
+    sentencesCompleted: 0,
+    sentencesAccurate: 0,
+    sentenceStreak: 0,
+    sentenceBestStreak: 0,
+    sentenceWordsCorrect: 0,
+    sentenceWordsWrong: 0,
+    typingCharsTotal: 0,
+    typingCharsWrong: 0,
+    typingActiveMs: 0
+  };
+
+  var TYPING_IDLE_GAP_MS = 3000;
+  var lastTypingTimestamp = null;
+
+  function trackTypingChars(addedText, target, startPos){
+    if(!addedText) return;
+    var now = Date.now();
+    if(lastTypingTimestamp !== null){
+      var gap = now - lastTypingTimestamp;
+      if(gap > 0 && gap < TYPING_IDLE_GAP_MS) sessionStats.typingActiveMs += gap;
+    }
+    lastTypingTimestamp = now;
+    for(var i = 0; i < addedText.length; i++){
+      sessionStats.typingCharsTotal++;
+      var expected = (target && target[startPos + i]) ? target[startPos + i] : undefined;
+      if(expected !== undefined && addedText[i].toLowerCase() !== expected.toLowerCase()){
+        sessionStats.typingCharsWrong++;
+      }
+    }
+  }
+
+  function noteWordError(wordPair){
+    var key = wordPair.en;
+    if(!sessionStats.wordErrors[key]){
+      sessionStats.wordErrors[key] = {en: wordPair.en, ru: wordPair.ru, wrong: 0, gaveUp: false};
+    }
+    return sessionStats.wordErrors[key];
+  }
+
+  /* ---------- persistence between sessions ---------- */
+  var STORAGE_KEY = 'malvina_translate_state_v1';
+  var STORAGE_SCHEMA_VERSION = 1;
+
+  function saveState(){
+    try{
+      var state = {
+        schemaVersion: STORAGE_SCHEMA_VERSION,
+        wordList: wordList,
+        wordListContext: wordListContext,
+        wordListTargetLang: wordListTargetLang,
+        wordListNativeLang: wordListNativeLang,
+        sessionStats: sessionStats,
+        savedAt: Date.now()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){ /* storage unavailable or full — ignore, app still works without it */ }
+  }
+
+  function loadSavedState(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return null;
+      var state = JSON.parse(raw);
+      if(!state || state.schemaVersion !== STORAGE_SCHEMA_VERSION) return null;
+      if(!state.wordList || !state.wordList.length) return null;
+      return state;
+    }catch(e){ return null; }
+  }
+
+  function clearSavedState(){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+  }
+
+  var queue = [];
+  var currentWord = null;
+  var doneCount = 0;
+  var locked = false;
+
+  var elRuWord = document.getElementById('ruWord');
+  var elHintBtn = document.getElementById('hintBtn');
+  var elHintText = document.getElementById('hintText');
+  var elAnswerMask = document.getElementById('answerMask');
+  var elInput = document.getElementById('answerInput');
+  var elCheckBtn = document.getElementById('checkBtn');
+  var elGiveupBtn = document.getElementById('giveupBtn');
+  var elNextBtn = document.getElementById('nextBtn');
+  var elProgressCount = document.getElementById('progressCount');
+  var elProgressFill = document.getElementById('progressFill');
+  var elOverlay = document.getElementById('overlay');
+  var elStartOverlay = document.getElementById('startOverlay');
+  var elRestartBtn = document.getElementById('restartBtn');
+  var elFileInput = document.getElementById('fileInput');
+  var elExportDictBtn = document.getElementById('exportDictBtn');
+  elExportDictBtn.addEventListener('click', function(){
+    if(!wordList.length){
+      showToast('Dictionary is empty — nothing to download.');
+      return;
+    }
+    var lines = [];
+    if(wordListTargetLang) lines.push('#target-lang: ' + wordListTargetLang);
+    if(wordListNativeLang) lines.push('#native-lang: ' + wordListNativeLang);
+    if(wordListContext) lines.push('#context: ' + wordListContext);
+    wordList.forEach(function(w){ lines.push(w.en + ';' + w.ru); });
+    var blob = new Blob([lines.join('\n')], {type:'text/plain;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'dictionary.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+  var elChangeTopicBtn = document.getElementById('changeTopicBtn');
+  var elSoundToggleBtn = document.getElementById('soundToggleBtn');
+  var elFabHomeBtn = document.getElementById('fabHomeBtn');
+  var elStatsBtn = document.getElementById('statsBtn');
+  var elStatsOverlay = document.getElementById('statsOverlay');
+  var elStatsBody = document.getElementById('statsBody');
+  var elCloseStatsBtn = document.getElementById('closeStatsBtn');
+  var elShowStatsFromCompleteBtn = document.getElementById('showStatsFromCompleteBtn');
+
+  function pct(n, total){
+    if(!total) return '0%';
+    return Math.round((n / total) * 100) + '%';
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function renderStats(){
+    var s = sessionStats;
+    var wordAcc = pct(s.wordsCorrect, s.wordsAttempted);
+
+    var hardWords = Object.keys(s.wordErrors)
+      .map(function(k){ return s.wordErrors[k]; })
+      .filter(function(w){ return w.wrong > 0 || w.gaveUp; })
+      .sort(function(a, b){
+        var scoreA = a.wrong + (a.gaveUp ? 2 : 0);
+        var scoreB = b.wrong + (b.gaveUp ? 2 : 0);
+        return scoreB - scoreA;
+      })
+      .slice(0, 6);
+
+    var speedCpm = s.typingActiveMs > 0 ? Math.round(s.typingCharsTotal / (s.typingActiveMs / 60000)) : 0;
+    var wrongCharsPct = pct(s.typingCharsWrong, s.typingCharsTotal);
+    var speedValue = s.typingCharsTotal > 0 ? String(speedCpm) : '—';
+
+    var html = '';
+    html += '<div class="stats-grid">';
+    html += '<div class="stats-tile"><div class="stats-tile-value">' + s.wordsAttempted + '</div><div class="stats-tile-label">Words done</div></div>';
+    html += '<div class="stats-tile"><div class="stats-tile-value">' + wordAcc + '</div><div class="stats-tile-label">Correct answers</div></div>';
+    html += '<div class="stats-tile"><div class="stats-tile-value">' + s.wordStreak + '</div><div class="stats-tile-label">Current streak</div></div>';
+    html += '<div class="stats-tile"><div class="stats-tile-value">' + s.wordBestStreak + '</div><div class="stats-tile-label">Best streak</div></div>';
+    html += '<div class="stats-tile"><div class="stats-tile-value">' + speedValue + '</div><div class="stats-tile-label">Characters per minute</div></div>';
+    html += '<div class="stats-tile"><div class="stats-tile-value">' + wrongCharsPct + '</div><div class="stats-tile-label">Incorrect characters</div></div>';
+    html += '</div>';
+
+    html += '<div>';
+    html += '<div class="stats-section-title">Hardest words</div>';
+    html += '<div class="stats-hard-list" style="margin-top:10px;">';
+    if(hardWords.length){
+      hardWords.forEach(function(w){
+        var parts = [];
+        if(w.wrong) parts.push(w.wrong + ' wrong');
+        if(w.gaveUp) parts.push('gave up');
+        html += '<div class="stats-hard-row">' +
+          '<span class="notranslate" translate="no"><span class="stats-hard-word">' + escapeHtml(w.en) + '</span> <span class="stats-hard-tr">— ' + escapeHtml(w.ru) + '</span></span>' +
+          '<span class="stats-hard-count">' + parts.join(', ') + '</span>' +
+          '</div>';
+      });
+    } else {
+      html += '<div class="stats-empty">No mistakes yet — keep it up</div>';
+    }
+    html += '</div></div>';
+
+    elStatsBody.innerHTML = html;
+  }
+
+  function openStats(){
+    renderStats();
+    elStatsOverlay.classList.add('show');
+  }
+
+  elStatsBtn.addEventListener('click', openStats);
+  elShowStatsFromCompleteBtn.addEventListener('click', function(){ renderStats(); elStatsOverlay.classList.add('show'); });
+  elCloseStatsBtn.addEventListener('click', function(){
+    elStatsOverlay.classList.remove('show');
+  });
+  elSoundToggleBtn.addEventListener('click', function(){
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+    if(soundEnabled) getAudioCtx();
+  });
+    elFabHomeBtn.addEventListener('click', function(){
+    setMode('words');
+  });
+
+  var elSettingsGearBtn = document.getElementById('settingsGearBtn');
+  var elSettingsPanel = document.getElementById('settingsPanel');
+  function closeSettingsPanel(){
+    elSettingsPanel.classList.remove('show');
+    elSettingsGearBtn.classList.remove('open');
+  }
+  elSettingsGearBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var isOpen = elSettingsPanel.classList.toggle('show');
+    elSettingsGearBtn.classList.toggle('open', isOpen);
+  });
+  elSettingsPanel.addEventListener('click', function(e){
+    if(e.target.closest('.settings-row')) closeSettingsPanel();
+  });
+  document.addEventListener('click', function(e){
+    if(!elSettingsPanel.classList.contains('show')) return;
+    if(e.target === elSettingsGearBtn || elSettingsGearBtn.contains(e.target)) return;
+    if(elSettingsPanel.contains(e.target)) return;
+    closeSettingsPanel();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') closeSettingsPanel();
+  });
+
+  var elCancelChangeTopicBtn = document.getElementById('cancelChangeTopicBtn');
+  elChangeTopicBtn.addEventListener('click', function(){
+    setMode('words');
+    elCancelChangeTopicBtn.style.display = wordList.length ? 'block' : 'none';
+    elStartOverlay.classList.add('show');
+  });
+  elCancelChangeTopicBtn.addEventListener('click', function(){
+    elCancelChangeTopicBtn.style.display = 'none';
+    elStartOverlay.classList.remove('show');
+  });
+  var elFileName = document.getElementById('fileName');
+  var elToast = document.getElementById('toast');
+
+  var toastTimer = null;
+  function showToast(msg){
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      elToast.classList.remove('show');
+    }, 2600);
+  }
+
+  var soundEnabled = true;
+  var audioCtx = null;
+  function getAudioCtx(){
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      audioCtx = new AC();
+    }
+    if(audioCtx.state === 'suspended'){ audioCtx.resume(); }
+    return audioCtx;
+  }
+
+  function playTone(ctx, freq, startTime, duration, peakGain, type){
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.05);
+  }
+
+  function playKeySound(){
+    if(!soundEnabled) return;
+    var ctx = getAudioCtx();
+    if(!ctx) return;
+    var now = ctx.currentTime;
+    playTone(ctx, 640 + Math.random() * 90, now, 0.045, 0.02, 'sine');
+  }
+
+  var CHIME_SETS = [
+    [523.25, 659.25, 783.99],
+    [587.33, 739.99, 880.00],
+    [659.25, 830.61, 987.77],
+    [493.88, 622.25, 739.99],
+    [440.00, 554.37, 659.25],
+    [698.46, 880.00, 1046.50]
+  ];
+
+  function playSuccessChime(){
+    if(!soundEnabled) return;
+    var ctx = getAudioCtx();
+    if(!ctx) return;
+    var now = ctx.currentTime;
+    var set = CHIME_SETS[Math.floor(Math.random() * CHIME_SETS.length)];
+    set.forEach(function(freq, i){
+      playTone(ctx, freq, now + i * 0.08, 0.55, 0.05, 'triangle');
+      playTone(ctx, freq * 2, now + i * 0.08, 0.4, 0.012, 'sine');
+    });
+  }
+
+  function initGlassTilt(el){
+    if(!el || el._tiltInit) return;
+    el._tiltInit = true;
+    var raf = null;
+    el.addEventListener('mousemove', function(e){
+      if(raf) return;
+      raf = requestAnimationFrame(function(){
+        raf = null;
+        var r = el.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width;
+        var py = (e.clientY - r.top) / r.height;
+        var rx = (0.5 - py) * 7;
+        var ry = (px - 0.5) * 7;
+        el.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateZ(2px)';
+      });
+    });
+    el.addEventListener('mouseleave', function(){
+      el.style.transform = '';
+    });
+  }
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  var wordListContext = '';
+  var wordListTargetLang = '';
+  var wordListNativeLang = '';
+
+  function parseWordFile(text){
+    var lines = text.split(/\r\n|\r|\n/);
+    var result = [];
+    var context = '';
+    var targetLang = '';
+    var nativeLang = '';
+    for(var i = 0; i < lines.length; i++){
+      var line = lines[i].trim();
+      if(!line) continue;
+      if(line.charAt(0) === '#'){
+        var body = line.slice(1).trim();
+        var kv = body.match(/^(target-lang|native-lang|lang|context)\s*:\s*(.+)$/i);
+        if(kv){
+          var key = kv[1].toLowerCase();
+          var val = kv[2].trim();
+          if(key === 'context') context = val;
+          else if(key === 'target-lang' || key === 'lang') targetLang = val.toLowerCase();
+          else if(key === 'native-lang') nativeLang = val.toLowerCase();
+        } else if(body){
+          context = body;
+        }
+        continue;
+      }
+      var idx = line.indexOf(';');
+      if(idx === -1) continue;
+      var en = line.slice(0, idx).trim();
+      var ru = line.slice(idx + 1).trim();
+      if(en && ru){
+        result.push({en: en, ru: ru});
+      }
+    }
+    return {pairs: result, context: context, targetLang: targetLang, nativeLang: nativeLang};
+  }
+
+  elFileInput.addEventListener('change', function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    if(file.size > 2 * 1024 * 1024){
+      showToast('File is too large (2 MB max). Make sure it is a text dictionary, not something else.');
+      e.target.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      var parsed = parseWordFile(String(ev.target.result));
+      if(parsed.pairs.length === 0){
+        showToast('File is empty or the format is wrong. Expected "word:translation" on each line.');
+        return;
+      }
+      wordList = parsed.pairs;
+      wordListContext = parsed.context;
+      wordListTargetLang = parsed.targetLang;
+      wordListNativeLang = parsed.nativeLang;
+      usedArticleTitles = {};
+      contextCache = null;
+      elFileName.textContent = file.name + ' (' + wordList.length + ' words)';
+      showToast('Words loaded: ' + wordList.length);
+      elStartOverlay.classList.remove('show');
+      startSession();
+    };
+    reader.onerror = function(){
+      showToast('Could not read the file.');
+    };
+    reader.readAsText(file, 'UTF-8');
+    elFileInput.value = '';
+  });
+
+  function updateProgress(){
+    elProgressCount.textContent = doneCount + ' / ' + wordList.length;
+    var pct = wordList.length ? (doneCount / wordList.length) * 100 : 0;
+    elProgressFill.style.width = pct + '%';
+  }
+
+  function resetInputState(){
+    elInput.value = '';
+    prevWordInputValue = '';
+    elInput.disabled = false;
+    elInput.classList.remove('correct', 'incorrect', 'gaveup');
+    elHintText.classList.remove('show');
+    elHintText.textContent = '';
+    elCheckBtn.style.display = '';
+    elGiveupBtn.style.display = '';
+    elNextBtn.style.display = 'none';
+    locked = false;
+  }
+
+  /* ---------- alt-char hint for special/accented letters ---------- */
+  var elWordInputWrap = document.getElementById('wordInputWrap');
+  var elAltCharHint = document.getElementById('altCharHint');
+
+  var GEN_IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent);
+
+  var ALT_CHAR_HINTS = {
+    'á':{mac:'Option+E, then A', win:'Alt+0225'}, 'é':{mac:'Option+E, then E', win:'Alt+0233'},
+    'í':{mac:'Option+E, then I', win:'Alt+0237'}, 'ó':{mac:'Option+E, then O', win:'Alt+0243'},
+    'ú':{mac:'Option+E, then U', win:'Alt+0250'}, 'ý':{mac:'Option+E, then Y', win:'Alt+0253'},
+    'à':{mac:'Option+`, then A', win:'Alt+0224'}, 'è':{mac:'Option+`, then E', win:'Alt+0232'},
+    'ì':{mac:'Option+`, then I', win:'Alt+0236'}, 'ò':{mac:'Option+`, then O', win:'Alt+0242'},
+    'ù':{mac:'Option+`, then U', win:'Alt+0249'},
+    'â':{mac:'Option+I, then A', win:'Alt+0226'}, 'ê':{mac:'Option+I, then E', win:'Alt+0234'},
+    'î':{mac:'Option+I, then I', win:'Alt+0238'}, 'ô':{mac:'Option+I, then O', win:'Alt+0244'},
+    'û':{mac:'Option+I, then U', win:'Alt+0251'},
+    'ä':{mac:'Option+U, then A', win:'Alt+0228'}, 'ë':{mac:'Option+U, then E', win:'Alt+0235'},
+    'ï':{mac:'Option+U, then I', win:'Alt+0239'}, 'ö':{mac:'Option+U, then O', win:'Alt+0246'},
+    'ü':{mac:'Option+U, then U', win:'Alt+0252'}, 'ÿ':{mac:'Option+U, then Y', win:'Alt+0255'},
+    'ñ':{mac:'Option+N, then N', win:'Alt+0241'},
+    'ã':{mac:'Option+N, then A', win:'Alt+0227'},
+    'õ':{mac:'Option+N, then O', win:'Alt+0245'},
+    'ç':{mac:'Option+C', win:'Alt+0231'},
+    'ø':{mac:'Option+O', win:'Alt+0248'},
+    'å':{mac:'Option+A', win:'Alt+0229'},
+    'æ':{mac:"Option+'", win:'Alt+0230'},
+    'œ':{mac:'Option+Q', win:'Alt+0156'},
+    'ß':{mac:'Option+S', win:'Alt+0223'},
+    'ą':{mac:'Option+A', win:'Right Alt+A'}, 'ć':{mac:'Option+C', win:'Right Alt+C'},
+    'ę':{mac:'Option+E', win:'Right Alt+E'}, 'ł':{mac:'Option+L', win:'Right Alt+L'},
+    'ń':{mac:'Option+N', win:'Right Alt+N'}, 'ś':{mac:'Option+S', win:'Right Alt+S'},
+    'ź':{mac:'Option+X', win:'Right Alt+X'}, 'ż':{mac:'Option+Z', win:'Right Alt+Z'},
+    'ğ':{mac:'Option+G', win:'Right Alt+G'}, 'ı':{mac:'Option+I', win:'Right Alt+I'},
+    'ş':{mac:'Option+S', win:'Right Alt+S'}, 'İ':{mac:'Option+I', win:'Right Alt+I'},
+    'č':{mac:'Option+C', win:'Right Alt+C'}, 'ď':{mac:'Option+D', win:'Right Alt+D'},
+    'ě':{mac:'Option+E', win:'Right Alt+E'}, 'ň':{mac:'Option+N', win:'Right Alt+N'},
+    'ř':{mac:'Option+R', win:'Right Alt+R'}, 'ť':{mac:'Option+T', win:'Right Alt+T'},
+    'ů':{mac:'Option+U', win:'Right Alt+U'}, 'ž':{mac:'Option+Z', win:'Right Alt+Z'}
+  };
+
+  function getAltHintFor(ch){
+    return ALT_CHAR_HINTS[ch.toLowerCase()] || null;
+  }
+
+  var altHintStuckPos = -1;
+  var altHintTimer = null;
+  var ALT_HINT_STUCK_MS = 1700;
+
+  function resetAltCharHint(){
+    altHintStuckPos = -1;
+    clearTimeout(altHintTimer);
+    altHintTimer = null;
+    if(elAltCharHint) elAltCharHint.style.display = 'none';
+  }
+
+  function positionAltCharHint(){
+    if(!elAltCharHint || elAltCharHint.style.display === 'none') return;
+    var hintSpan = elAnswerMask.querySelector('.mask-hint');
+    if(!hintSpan || !elWordInputWrap) return;
+    var wrapRect = elWordInputWrap.getBoundingClientRect();
+    var hintRect = hintSpan.getBoundingClientRect();
+    var left = hintRect.left - wrapRect.left + hintRect.width / 2;
+    var tooltipWidth = elAltCharHint.offsetWidth;
+    var minLeft = tooltipWidth / 2 + 4;
+    var maxLeft = wrapRect.width - tooltipWidth / 2 - 4;
+    if(left < minLeft) left = minLeft;
+    if(left > maxLeft) left = maxLeft;
+    elAltCharHint.style.left = left + 'px';
+  }
+
+  function checkStuckPosition(){
+    if(!currentWord) return;
+    var pos = elInput.value.length;
+    var target = currentWord.en;
+    if(pos === altHintStuckPos) return;
+    altHintStuckPos = pos;
+    clearTimeout(altHintTimer);
+    if(elAltCharHint) elAltCharHint.style.display = 'none';
+    if(pos >= target.length) return;
+    var combo = getAltHintFor(target[pos].toLowerCase());
+    if(!combo) return;
+    altHintTimer = setTimeout(function(){
+      if(elInput.value.length !== pos) return;
+      var rows = GEN_IS_MAC ? [['MAC', combo.mac, true], ['WIN', combo.win, false]] : [['WIN', combo.win, true], ['MAC', combo.mac, false]];
+      elAltCharHint.innerHTML = rows.map(function(r){
+        return '<div class="alt-hint-row' + (r[2] ? ' primary' : ' secondary') + '">' +
+          '<span class="alt-hint-os">' + r[0] + '</span>' +
+          '<span class="alt-hint-combo">' + r[1] + '</span></div>';
+      }).join('');
+      elAltCharHint.style.display = 'flex';
+      positionAltCharHint();
+    }, ALT_HINT_STUCK_MS);
+  }
+
+  function updateMask(){
+    var word = currentWord.en;
+    var typedLen = elInput.value.length;
+    elAnswerMask.innerHTML = '';
+
+    var coveredStr = '';
+    for(var i = 0; i < Math.min(typedLen, word.length); i++){
+      coveredStr += (word[i] === ' ') ? ' ' : '*';
+    }
+    if(coveredStr){
+      var coveredSpan = document.createElement('span');
+      coveredSpan.className = 'mask-covered';
+      coveredSpan.textContent = coveredStr;
+      elAnswerMask.appendChild(coveredSpan);
+    }
+
+    if(typedLen < word.length){
+      var hintSpan = document.createElement('span');
+      hintSpan.className = 'mask-hint';
+      hintSpan.textContent = word[typedLen];
+      elAnswerMask.appendChild(hintSpan);
+
+      var restStr = '';
+      for(var j = typedLen + 1; j < word.length; j++){
+        restStr += (word[j] === ' ') ? ' ' : '*';
+      }
+      if(restStr){
+        var restSpan = document.createElement('span');
+        restSpan.className = 'mask-rest';
+        restSpan.textContent = restStr;
+        elAnswerMask.appendChild(restSpan);
+      }
+    }
+    positionAltCharHint();
+  }
+
+  function renderCurrentWord(){
+    elRuWord.textContent = currentWord.ru;
+    resetInputState();
+    resetAltCharHint();
+    updateMask();
+    checkStuckPosition();
+    setTimeout(function(){ elInput.focus(); }, 50);
+  }
+
+  function nextWord(){
+    if(queue.length === 0){
+      showComplete();
+      return;
+    }
+    currentWord = queue.shift();
+    renderCurrentWord();
+  }
+
+  function startSession(){
+    queue = shuffle(wordList);
+    doneCount = 0;
+    updateProgress();
+    elOverlay.classList.remove('show');
+    nextWord();
+    if(typeof resetSentenceSession === 'function') resetSentenceSession();
+    saveState();
+  }
+
+  function markCorrect(){
+    elInput.classList.add('correct');
+    elInput.disabled = true;
+    locked = true;
+    elCheckBtn.style.display = 'none';
+    elGiveupBtn.style.display = 'none';
+    elNextBtn.style.display = 'block';
+    doneCount++;
+    updateProgress();
+    resetAltCharHint();
+    updateMask();
+    playSuccessChime();
+    sessionStats.wordsAttempted++;
+    sessionStats.wordsCorrect++;
+    sessionStats.wordStreak++;
+    if(sessionStats.wordStreak > sessionStats.wordBestStreak){
+      sessionStats.wordBestStreak = sessionStats.wordStreak;
+    }
+    saveState();
+  }
+
+  function markIncorrect(){
+    elInput.classList.remove('incorrect');
+    void elInput.offsetWidth;
+    elInput.classList.add('incorrect');
+    noteWordError(currentWord).wrong++;
+  }
+
+  function checkAnswer(){
+    if(locked) return;
+    var val = elInput.value.trim().toLowerCase();
+    if(!val) return;
+    var correct = currentWord.en.trim().toLowerCase();
+    if(val === correct){
+      markCorrect();
+    } else {
+      markIncorrect();
+    }
+  }
+
+  function giveUp(){
+    if(locked) return;
+    elInput.value = currentWord.en;
+    elInput.classList.remove('correct', 'incorrect');
+    elInput.classList.add('gaveup');
+    elInput.disabled = true;
+    locked = true;
+    elCheckBtn.style.display = 'none';
+    elGiveupBtn.style.display = 'none';
+    elNextBtn.style.display = 'block';
+    doneCount++;
+    updateProgress();
+    resetAltCharHint();
+    updateMask();
+    sessionStats.wordsAttempted++;
+    sessionStats.wordsGaveUp++;
+    sessionStats.wordStreak = 0;
+    noteWordError(currentWord).gaveUp = true;
+    saveState();
+  }
+
+  function showComplete(){
+    elOverlay.classList.add('show');
+  }
+
+  var prevWordInputValue = '';
+  elInput.addEventListener('input', function(){
+    if(elInput.classList.contains('incorrect')){
+      elInput.classList.remove('incorrect');
+    }
+    var val = elInput.value;
+    if(val.length > prevWordInputValue.length && val.indexOf(prevWordInputValue) === 0){
+      trackTypingChars(val.slice(prevWordInputValue.length), currentWord.en, prevWordInputValue.length);
+    }
+    prevWordInputValue = val;
+    updateMask();
+    checkStuckPosition();
+    playKeySound();
+  });
+
+  elInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      if(elNextBtn.style.display === 'none'){
+        checkAnswer();
+      }
+    }
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && elWordModeRoot.style.display !== 'none' && elNextBtn.style.display !== 'none' && !document.querySelector('.overlay.show')){
+      e.preventDefault();
+      nextWord();
+    }
+  });
+
+  elCheckBtn.addEventListener('click', checkAnswer);
+  elGiveupBtn.addEventListener('click', giveUp);
+  elNextBtn.addEventListener('click', nextWord);
+  elRestartBtn.addEventListener('click', startSession);
+
+  elHintBtn.addEventListener('click', function(){
+    var showing = elHintText.classList.toggle('show');
+    if(showing){
+      elHintText.textContent = currentWord.en;
+      elHintBtn.textContent = 'Hide word';
+    } else {
+      elHintText.textContent = '';
+      elHintBtn.textContent = 'Show word';
+    }
+  });
+
+  /* ---------- resume saved session ---------- */
+  (function(){
+    var elContinueBtn = document.getElementById('continueSavedBtn');
+    var elContinueSub = document.getElementById('continueSavedSub');
+    var elContinueDivider = document.getElementById('continueSavedDivider');
+    var elForgetWrap = document.getElementById('forgetSavedWrap');
+    var elForgetBtn = document.getElementById('forgetSavedBtn');
+    var saved = loadSavedState();
+
+    if(saved){
+      var label = saved.wordListContext ? ('"' + saved.wordListContext + '"') : 'no topic';
+      elContinueSub.textContent = 'There is a saved dictionary ' + label + ' — ' + saved.wordList.length + ' words.';
+      elContinueSub.style.display = 'block';
+      elContinueBtn.style.display = 'block';
+      elContinueDivider.style.display = 'block';
+      elForgetWrap.style.display = 'block';
+
+      elContinueBtn.addEventListener('click', function(){
+        wordList = saved.wordList;
+        wordListContext = saved.wordListContext || '';
+        wordListTargetLang = saved.wordListTargetLang || '';
+        wordListNativeLang = saved.wordListNativeLang || '';
+        if(saved.sessionStats){
+          Object.keys(saved.sessionStats).forEach(function(k){ sessionStats[k] = saved.sessionStats[k]; });
+        }
+        usedArticleTitles = {};
+        contextCache = null;
+        elFileName.textContent = (wordListContext ? ('Topic "' + wordListContext + '"') : 'Saved dictionary') + ' (' + wordList.length + ' words)';
+        elStartOverlay.classList.remove('show');
+        startSession();
+      });
+
+      elForgetBtn.addEventListener('click', function(){
+        clearSavedState();
+        elContinueSub.style.display = 'none';
+        elContinueBtn.style.display = 'none';
+        elContinueDivider.style.display = 'none';
+        elForgetWrap.style.display = 'none';
+        showToast('Saved data cleared.');
+      });
+    }
+  })();
+
+  /* ================= MODE SWITCH ================= */
+
+  var elTabWords = document.getElementById('tabWords');
+  var elTabSentences = document.getElementById('tabSentences');
+  var elWordModeRoot = document.getElementById('wordModeRoot');
+  var elSentenceModeRoot = document.getElementById('sentenceModeRoot');
+  var elSentStartOverlay = document.getElementById('sentStartOverlay');
+
+  function setMode(mode){
+    if(mode === 'sentences'){
+      elTabWords.classList.remove('active');
+      elTabSentences.classList.add('active');
+      elWordModeRoot.style.display = 'none';
+      elSentenceModeRoot.style.display = 'block';
+      elStartOverlay.classList.remove('show');
+      elOverlay.classList.remove('show');
+      elFabHomeBtn.style.display = 'flex';
+      var dictLangKey = (wordListTargetLang && wordListNativeLang) ? (wordListTargetLang + '|' + wordListNativeLang) : null;
+      var fetchedLangKey = (wikiTargetLang && wikiNativeLang) ? (wikiTargetLang + '|' + wikiNativeLang) : null;
+      if(sentenceItems.length > 0 && dictLangKey && fetchedLangKey && dictLangKey !== fetchedLangKey){
+        resetSentenceSession();
+      }
+      if(sentenceItems.length === 0){
+        refreshWikiLangUI();
+        elSentStartOverlay.classList.add('show');
+      }
+    } else {
+      elTabSentences.classList.remove('active');
+      elTabWords.classList.add('active');
+      elSentenceModeRoot.style.display = 'none';
+      elWordModeRoot.style.display = '';
+      elSentStartOverlay.classList.remove('show');
+      elFabHomeBtn.style.display = 'none';
+      if(wordList.length === 0){
+        elCancelChangeTopicBtn.style.display = 'none';
+        elStartOverlay.classList.add('show');
+      }
+    }
+  }
+
+  elTabWords.addEventListener('click', function(){ setMode('words'); });
+  elTabSentences.addEventListener('click', function(){ setMode('sentences'); });
+
+  /* ================= SENTENCE MODE ================= */
+
+  var elSentFileName = document.getElementById('sentFileName');
+  var elSentenceFeed = document.getElementById('sentenceFeed');
+  var elSentProgressCount = document.getElementById('sentProgressCount');
+  var elSentProgressFill = document.getElementById('sentProgressFill');
+  var elSentFootNote = document.getElementById('sentFootNote');
+  var elWikiFetchBtn = document.getElementById('wikiFetchBtn');
+  var elWikiTargetLang = document.getElementById('wikiTargetLang');
+  var elWikiNativeLang = document.getElementById('wikiNativeLang');
+  var elWikiLangRow = document.getElementById('wikiLangRow');
+  var elWikiAutoLangNote = document.getElementById('wikiAutoLangNote');
+
+  function refreshWikiLangUI(){
+    var langNames = {};
+    WIKI_LANGS.forEach(function(l){ langNames[l.code] = l.name; });
+    if(wordListTargetLang && wordListNativeLang){
+      elWikiLangRow.style.display = 'none';
+      elWikiAutoLangNote.style.display = 'block';
+      elWikiAutoLangNote.textContent = 'Language taken from the dictionary file: ' +
+        (langNames[wordListTargetLang] || wordListTargetLang) + ' → ' +
+        (langNames[wordListNativeLang] || wordListNativeLang);
+      elWikiTargetLang.value = wordListTargetLang;
+      elWikiNativeLang.value = wordListNativeLang;
+      wikiTargetLang = wordListTargetLang;
+      wikiNativeLang = wordListNativeLang;
+    } else {
+      elWikiLangRow.style.display = 'flex';
+      elWikiAutoLangNote.style.display = 'none';
+    }
+  }
+
+  var WIKI_LANGS = [
+    {code:'en', name:'English'},
+    {code:'it', name:'Italian'},
+    {code:'es', name:'Spanish'},
+    {code:'fr', name:'French'},
+    {code:'de', name:'German'},
+    {code:'pt', name:'Portuguese'},
+    {code:'ru', name:'Russian'},
+    {code:'pl', name:'Polish'},
+    {code:'nl', name:'Dutch'},
+    {code:'sv', name:'Swedish'},
+    {code:'tr', name:'Turkish'},
+    {code:'cs', name:'Czech'},
+    {code:'ja', name:'Japanese'},
+    {code:'ko', name:'Korean'},
+    {code:'zh', name:'Chinese'},
+    {code:'ar', name:'Arabic'},
+    {code:'uk', name:'Ukrainian'}
+  ];
+  WIKI_LANGS.forEach(function(lang){
+    var opt1 = document.createElement('option');
+    opt1.value = lang.code; opt1.textContent = lang.name;
+    elWikiTargetLang.appendChild(opt1);
+    var opt2 = document.createElement('option');
+    opt2.value = lang.code; opt2.textContent = lang.name;
+    elWikiNativeLang.appendChild(opt2);
+  });
+  elWikiTargetLang.value = 'it';
+  elWikiNativeLang.value = 'ru';
+
+  var sentenceItems = [];
+  var sentencePointer = 0;
+  var doneSentenceCount = 0;
+  var totalSentenceCount = 0;
+  var totalWordCount = 0;
+  var activeSentenceEl = null;
+  var activeSentenceTyper = null;
+  var activeSentenceTarget = '';
+
+  var wikiWordQueue = [];
+  var wikiWordCursor = 0;
+  var wikiTargetLang = 'it';
+  var wikiNativeLang = 'ru';
+  var wikiFetchInFlight = false;
+  var wikiSessionStarted = false;
+  var PREFETCH_THRESHOLD = 3;
+  var WORDS_PER_BATCH = 1;
+  var lastWikiError = false;
+
+
+  function countWords(str){
+    var m = str.trim().match(/\S+/g);
+    return m ? m.length : 0;
+  }
+
+  function updateSentProgress(){
+    elSentProgressCount.textContent = doneSentenceCount + ' / ' + totalSentenceCount + ' · ' + totalWordCount + ' words';
+    var pct = totalSentenceCount ? (doneSentenceCount / totalSentenceCount) * 100 : 0;
+    elSentProgressFill.style.width = pct + '%';
+  }
+
+  function resetSentenceSession(){
+    sentenceItems = [];
+    sentencePointer = 0;
+    doneSentenceCount = 0;
+    totalSentenceCount = 0;
+    totalWordCount = 0;
+    activeSentenceEl = null;
+    activeSentenceTyper = null;
+    activeSentenceTarget = '';
+    wikiWordQueue = [];
+    wikiWordCursor = 0;
+    wikiFetchInFlight = false;
+    wikiSessionStarted = false;
+    lastWikiError = false;
+    usedArticleTitles = {};
+    contextCache = null;
+    if(elSentenceFeed) elSentenceFeed.innerHTML = '';
+    if(elSentNextBtn) elSentNextBtn.style.display = 'none';
+    updateSentProgress();
+  }
+
+  var sentenceOnboardingShown = false;
+
+  function loadSentenceItems(items){
+    sentenceItems = sentenceItems.concat(items);
+    totalSentenceCount = sentenceItems.filter(function(it){ return it.type === 'sentence'; }).length;
+    totalWordCount = 0;
+    sentenceItems.forEach(function(it){
+      if(it.type === 'sentence') totalWordCount += countWords(it.text);
+    });
+    updateSentProgress();
+    elSentStartOverlay.classList.remove('show');
+    if(!activeSentenceEl){
+      advanceSentence();
+      if(!sentenceOnboardingShown){
+        sentenceOnboardingShown = true;
+        setTimeout(function(){
+          showToast('Type right over the misty text — letters will appear in place');
+        }, 900);
+      }
+    }
+  }
+
+
+  function renderChapterHeading(title){
+    var el = document.createElement('div');
+    el.className = 'chapter-heading notranslate';
+    el.translate = false;
+    el.textContent = title;
+    elSentenceFeed.appendChild(el);
+  }
+
+  function buildTranslationEl(item){
+    if(!item.translation) return null;
+    var tr = document.createElement('div');
+    tr.className = 'sentence-translation';
+    tr.textContent = item.translation;
+    return tr;
+  }
+
+  function renderCompletedSentence(item){
+    var row = document.createElement('div');
+    row.className = 'sentence-row glass';
+    var line = document.createElement('div');
+    line.className = 'sentence-line-done';
+    line.textContent = item.text;
+    row.appendChild(line);
+    var trEl = buildTranslationEl(item);
+    if(trEl) row.appendChild(trEl);
+    if(item.source){
+      row.appendChild(buildSourceEl(item.source));
+    }
+    elSentenceFeed.appendChild(row);
+    initGlassTilt(row);
+    return row;
+  }
+
+  function buildSourceEl(source){
+    var src = document.createElement('div');
+    src.className = 'sentence-source';
+    var link = document.createElement('a');
+    link.href = source.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = source.title;
+    src.appendChild(document.createTextNode('Source: ' + (source.site || 'Wikipedia') + ' — '));
+    src.appendChild(link);
+    src.appendChild(document.createTextNode(' · ' + (source.license || 'CC BY-SA')));
+    return src;
+  }
+
+  function renderActiveSentence(item){
+    var row = document.createElement('div');
+    row.className = 'sentence-row active glass';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'sentence-line-wrap';
+
+    var lineEl = document.createElement('div');
+    lineEl.className = 'sentence-line notranslate';
+    lineEl.translate = false;
+    wrap.appendChild(lineEl);
+
+    var typer = document.createElement('input');
+    typer.className = 'sentence-typer notranslate';
+    typer.translate = false;
+    typer.setAttribute('autocomplete', 'off');
+    typer.setAttribute('autocapitalize', 'off');
+    typer.setAttribute('autocorrect', 'off');
+    typer.setAttribute('spellcheck', 'false');
+    wrap.appendChild(typer);
+
+    row.appendChild(wrap);
+
+    var trEl = buildTranslationEl(item);
+    if(trEl) row.appendChild(trEl);
+    if(item.source){
+      row.appendChild(buildSourceEl(item.source));
+    }
+
+    elSentenceFeed.appendChild(row);
+    initGlassTilt(row);
+
+    activeSentenceEl = row;
+    activeSentenceTyper = typer;
+    activeSentenceTarget = item.text;
+
+    var sentAltStuckPos = -1;
+    var sentAltTimer = null;
+    var sentAltHintEl = null;
+
+    function sentPositionAltHint(){
+      if(!sentAltHintEl || sentAltHintEl.style.display === 'none') return;
+      var cursorSpan = lineEl.querySelector('.sent-cursor');
+      if(!cursorSpan) return;
+      var wrapRect = wrap.getBoundingClientRect();
+      var cursorRect = cursorSpan.getBoundingClientRect();
+      var left = cursorRect.left - wrapRect.left + cursorRect.width / 2;
+      var tooltipWidth = sentAltHintEl.offsetWidth;
+      var minLeft = tooltipWidth / 2 + 4;
+      var maxLeft = wrapRect.width - tooltipWidth / 2 - 4;
+      if(left < minLeft) left = minLeft;
+      if(left > maxLeft) left = maxLeft;
+      sentAltHintEl.style.left = left + 'px';
+    }
+
+    function sentCheckStuck(){
+      if(activeSentenceTyper !== typer) return;
+      var pos = typer.value.length;
+      var target = activeSentenceTarget;
+      if(pos === sentAltStuckPos) return;
+      sentAltStuckPos = pos;
+      clearTimeout(sentAltTimer);
+      if(sentAltHintEl) sentAltHintEl.style.display = 'none';
+      if(pos >= target.length) return;
+      var combo = getAltHintFor(target[pos].toLowerCase());
+      if(!combo) return;
+      sentAltTimer = setTimeout(function(){
+        if(activeSentenceTyper !== typer) return;
+        if(typer.value.length !== pos) return;
+        if(!sentAltHintEl){
+          sentAltHintEl = document.createElement('div');
+          sentAltHintEl.className = 'alt-char-hint';
+          wrap.appendChild(sentAltHintEl);
+        }
+        var rows = GEN_IS_MAC ? [['MAC', combo.mac, true], ['WIN', combo.win, false]] : [['WIN', combo.win, true], ['MAC', combo.mac, false]];
+        sentAltHintEl.innerHTML = rows.map(function(r){
+          return '<div class="alt-hint-row' + (r[2] ? ' primary' : ' secondary') + '">' +
+            '<span class="alt-hint-os">' + r[0] + '</span>' +
+            '<span class="alt-hint-combo">' + r[1] + '</span></div>';
+        }).join('');
+        sentAltHintEl.style.display = 'flex';
+        sentPositionAltHint();
+      }, ALT_HINT_STUCK_MS);
+    }
+
+    function renderLine(){
+      var val = typer.value;
+      var target = activeSentenceTarget;
+      lineEl.innerHTML = '';
+      var i = 0;
+      var buf = '';
+      var bufClass = null;
+      function flush(){
+        if(buf){
+          var span = document.createElement('span');
+          span.className = bufClass;
+          span.textContent = buf;
+          lineEl.appendChild(span);
+        }
+        buf = '';
+      }
+      for(i = 0; i < Math.min(val.length, target.length); i++){
+        var cls = (val[i] === target[i]) ? 'sent-correct' : 'sent-wrong';
+        if(cls !== bufClass){ flush(); bufClass = cls; }
+        buf += val[i];
+      }
+      flush();
+      if(val.length < target.length){
+        bufClass = 'sent-fog sent-cursor';
+        buf = target[val.length];
+        flush();
+        bufClass = 'sent-fog';
+        buf = target.slice(val.length + 1);
+        flush();
+      } else if(val.length > target.length){
+        bufClass = 'sent-extra sent-cursor';
+        buf = val[target.length];
+        flush();
+        bufClass = 'sent-extra';
+        buf = val.slice(target.length + 1);
+        flush();
+      }
+    }
+
+    function normalizeForCompare(s){
+      return String(s || '').trim().replace(/\s+/g, ' ');
+    }
+
+    function isComplete(){
+      return typer.value.length >= activeSentenceTarget.length;
+    }
+
+    var prevTyperValue = '';
+    typer.addEventListener('input', function(){
+      renderLine();
+      playKeySound();
+      sentCheckStuck();
+      var val = typer.value;
+      if(val.length > prevTyperValue.length && val.indexOf(prevTyperValue) === 0){
+        trackTypingChars(val.slice(prevTyperValue.length), activeSentenceTarget, prevTyperValue.length);
+      }
+      prevTyperValue = val;
+      if(isComplete()){
+        var wasAccurate = (normalizeForCompare(typer.value) === normalizeForCompare(activeSentenceTarget));
+        completeActiveSentence(item, wasAccurate, typer.value);
+      }
+    });
+
+    sentCheckStuck();
+
+    renderLine();
+    setTimeout(function(){
+      typer.focus();
+      row.scrollIntoView({block:'center', behavior:'smooth'});
+    }, 60);
+  }
+
+  function tallySentenceWords(typed, target){
+    var typedWords = typed.split(/\s+/).filter(Boolean);
+    var targetWords = target.split(/\s+/).filter(Boolean);
+    var len = Math.max(typedWords.length, targetWords.length);
+    for(var i = 0; i < len; i++){
+      if(typedWords[i] !== undefined && typedWords[i] === targetWords[i]){
+        sessionStats.sentenceWordsCorrect++;
+      } else {
+        sessionStats.sentenceWordsWrong++;
+      }
+    }
+  }
+
+  function completeActiveSentence(item, wasAccurate, typedValue){
+    var row = activeSentenceEl;
+    var wrap = row.querySelector('.sentence-line-wrap');
+    if(wrap) wrap.remove();
+    var line = document.createElement('div');
+    line.className = 'sentence-line-done';
+    line.textContent = item.text;
+    row.insertBefore(line, row.firstChild);
+    row.classList.remove('active');
+    row.classList.add('just-done');
+
+    activeSentenceEl = null;
+    activeSentenceTyper = null;
+    activeSentenceTarget = '';
+
+    doneSentenceCount++;
+    sentencePointer++;
+    updateSentProgress();
+    if(wasAccurate) playSuccessChime();
+    tallySentenceWords(typedValue || '', item.text);
+    sessionStats.sentencesCompleted++;
+    if(wasAccurate){
+      sessionStats.sentencesAccurate++;
+      sessionStats.sentenceStreak++;
+      if(sessionStats.sentenceStreak > sessionStats.sentenceBestStreak){
+        sessionStats.sentenceBestStreak = sessionStats.sentenceStreak;
+      }
+    } else {
+      sessionStats.sentenceStreak = 0;
+    }
+    saveState();
+    advanceSentence();
+  }
+
+  var FEED_DOM_CAP = 60;
+  function pruneSentenceFeedDom(){
+    var children = elSentenceFeed.children;
+    while(children.length > FEED_DOM_CAP){
+      elSentenceFeed.removeChild(children[0]);
+    }
+  }
+
+  function advanceSentence(){
+    while(sentencePointer < sentenceItems.length){
+      var item = sentenceItems[sentencePointer];
+      if(item.type === 'chapter'){
+        renderChapterHeading(item.title);
+        sentencePointer++;
+        continue;
+      }
+      renderActiveSentence(item);
+      pruneSentenceFeedDom();
+      maybeAutoFetchMore();
+      return;
+    }
+    elSentFootNote.style.display = totalSentenceCount ? 'block' : 'none';
+    maybeAutoFetchMore();
+  }
+
+  /* ---------- Wikipedia sentence sourcing ---------- */
+
+  var NETWORK_TIMEOUT_MS = 10000;
+
+  function fetchWithTimeout(url, options, timeoutMs){
+    var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var opts = Object.assign({}, options || {});
+    if(controller) opts.signal = controller.signal;
+    var timer = controller ? setTimeout(function(){ controller.abort(); }, timeoutMs || NETWORK_TIMEOUT_MS) : null;
+    return fetch(url, opts).then(function(r){
+      if(timer) clearTimeout(timer);
+      return r;
+    }).catch(function(err){
+      if(timer) clearTimeout(timer);
+      if(err && err.name === 'AbortError') throw new Error('timeout');
+      throw err;
+    });
+  }
+
+  var wikiThrottleChain = Promise.resolve();
+  var WIKI_MIN_INTERVAL_MS = 400;
+  var lastWikiCallAt = 0;
+
+  function throttledWikiFetch(doFetch){
+    var resultPromise = wikiThrottleChain.then(function(){
+      var wait = Math.max(0, lastWikiCallAt + WIKI_MIN_INTERVAL_MS - Date.now());
+      lastWikiCallAt = Date.now() + wait;
+      return new Promise(function(resolve){ setTimeout(resolve, wait); });
+    }).then(doFetch);
+    wikiThrottleChain = resultPromise.catch(function(){});
+    return resultPromise;
+  }
+
+  function wikiApi(langCode, params){
+    var url = 'https://' + langCode + '.wikipedia.org/w/api.php?origin=*&format=json&' + params;
+    return throttledWikiFetch(function(){ return fetchWithTimeout(url); }).then(function(r){
+      if(!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    });
+  }
+
+  function splitIntoSentences(text){
+    var cleaned = text.replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim();
+    var matches = cleaned.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [];
+    return matches.map(function(s){ return s.trim(); }).filter(Boolean);
+  }
+
+  function fetchArticleExtract(langCode, title){
+    return wikiApi(langCode, 'action=query&redirects=1&prop=extracts&explaintext=1&titles=' + encodeURIComponent(title))
+      .then(function(data){
+        var pages = data.query && data.query.pages;
+        if(!pages) return null;
+        var pageId = Object.keys(pages)[0];
+        var page = pages[pageId];
+        if(!page || page.missing !== undefined || pageId === '-1') return null;
+        return {pageId: pageId, title: page.title, extract: page.extract || ''};
+      });
+  }
+
+  var usedArticleTitles = {};
+
+  function pickUnusedResult(results){
+    if(!results || !results.length) return null;
+    var fresh = results.find(function(r){ return !usedArticleTitles[r.title]; });
+    return fresh || results[0];
+  }
+
+  function searchWiki(targetLang, query, limit){
+    return wikiApi(targetLang, 'action=query&list=search&srlimit=' + limit + '&srsearch=' + encodeURIComponent(query))
+      .then(function(data){ return (data.query && data.query.search) || []; })
+      .catch(function(){ return []; });
+  }
+
+  function resolveArticleForWord(word, targetLang, contextText){
+    if(!contextText){
+      return fetchArticleExtract(targetLang, word).then(function(article){
+        if(article && article.extract) return article;
+        return searchWiki(targetLang, word, 1).then(function(results){
+          if(!results.length) return null;
+          return fetchArticleExtract(targetLang, results[0].title);
+        });
+      });
+    }
+
+    var bareSearch = searchWiki(targetLang, word, 8);
+    var ctxSearch = searchWiki(targetLang, '"' + word + '" ' + contextText, 8);
+
+    return Promise.all([bareSearch, ctxSearch]).then(function(pair){
+      var bare = pair[0], ctx = pair[1];
+      var bareTitles = {};
+      bare.forEach(function(r){ bareTitles[r.title] = true; });
+      var overlap = ctx.filter(function(r){ return bareTitles[r.title]; });
+      var pick = pickUnusedResult(overlap) || pickUnusedResult(ctx) || pickUnusedResult(bare);
+      if(!pick) return null;
+      return fetchArticleExtract(targetLang, pick.title);
+    });
+  }
+
+  var contextCache = null;
+  function getSearchContext(targetLang, nativeLang){
+    if(!wordListContext) return Promise.resolve('');
+    if(contextCache && contextCache.src === wordListContext && contextCache.lang === targetLang){
+      return Promise.resolve(contextCache.text);
+    }
+    return translateText(wordListContext, nativeLang, targetLang).then(function(translated){
+      var text = translated || wordListContext;
+      contextCache = {src: wordListContext, lang: targetLang, text: text};
+      return text;
+    });
+  }
+
+  function extractParagraph(extractText, word){
+    var blocks = extractText.split(/\n+/)
+      .map(function(b){ return b.trim(); })
+      .filter(function(b){ return b && !/^={1,6}.*={1,6}$/.test(b) && b.length > 50; });
+    if(!blocks.length) return null;
+
+    var wordRe = new RegExp('\\b' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+    var chosen = blocks.find(function(b){ return wordRe.test(b); }) || blocks[0];
+
+    var cleaned = chosen.replace(/\[\d+\]/g, '');
+    if(cleaned.length <= 480) return cleaned;
+
+    var sentences = splitIntoSentences(cleaned);
+    var out = '';
+    for(var i = 0; i < sentences.length; i++){
+      if(out.length + sentences[i].length > 480 && out) break;
+      out += (out ? ' ' : '') + sentences[i];
+    }
+    return out || cleaned.slice(0, 480);
+  }
+
+  function translateViaMyMemory(text, sourceLang, targetLang){
+    var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + sourceLang + '|' + targetLang;
+    return fetchWithTimeout(url)
+      .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(data){
+        var translated = data && data.responseData && data.responseData.translatedText;
+        if(!translated) throw new Error('empty translation');
+        if(/MYMEMORY WARNING|INVALID |QUERY LENGTH LIMIT/i.test(translated)) throw new Error('quota warning');
+        translated = translated.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+        return translated;
+      });
+  }
+
+  function translateViaGoogle(text, sourceLang, targetLang){
+    var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sourceLang + '&tl=' + targetLang + '&dt=t&q=' + encodeURIComponent(text);
+    return fetchWithTimeout(url)
+      .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(data){
+        if(!data || !data[0] || !data[0].length) throw new Error('empty translation');
+        var translated = data[0].map(function(seg){ return seg[0] || ''; }).join('');
+        if(!translated) throw new Error('empty translation');
+        return translated;
+      });
+  }
+
+  function translateText(text, sourceLang, targetLang){
+    if(sourceLang === targetLang) return Promise.resolve(text);
+    return translateViaMyMemory(text, sourceLang, targetLang)
+      .catch(function(){ return translateViaGoogle(text, sourceLang, targetLang); })
+      .catch(function(){ return translateViaMyMemory(text, sourceLang, targetLang); })
+      .catch(function(){ return null; });
+  }
+
+  var TATOEBA_LANG_MAP = {
+    en:'eng', it:'ita', es:'spa', fr:'fra', de:'deu', pt:'por', ru:'rus',
+    pl:'pol', nl:'nld', sv:'swe', tr:'tur', cs:'ces', ja:'jpn', ko:'kor',
+    zh:'cmn', ar:'ara', uk:'ukr'
+  };
+
+  function fetchTatoebaSentences(word, targetLang, nativeLang){
+    var tFrom = TATOEBA_LANG_MAP[targetLang];
+    var tTo = TATOEBA_LANG_MAP[nativeLang];
+    if(!tFrom || !tTo) return Promise.resolve([]);
+    var url = 'https://tatoeba.elnu.com/?from=' + tFrom + '&query=' + encodeURIComponent(word) +
+      '&trans_filter=limit&trans_to=' + tTo + '&to=' + tTo;
+    return throttledWikiFetch(function(){ return fetchWithTimeout(url); })
+      .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(data){
+        var list = (data && data.results) || [];
+        var out = [];
+        list.forEach(function(item){
+          if(!item || !item.text) return;
+          var translation = null;
+          var groups = item.translations || [];
+          groups.forEach(function(group){
+            (group || []).forEach(function(tr){
+              if(!translation && tr && tr.lang === tTo && tr.text) translation = tr.text;
+            });
+          });
+          if(item.text && translation && countWords(item.text) >= 3){
+            out.push({text: item.text, translation: translation});
+          }
+        });
+        return out.slice(0, 4);
+      })
+      .catch(function(){ return []; });
+  }
+
+  function fetchWikipediaTopic(wordPair, targetLang, nativeLang){
+    return getSearchContext(targetLang, nativeLang).then(function(contextText){
+      return resolveArticleForWord(wordPair.en, targetLang, contextText);
+    })
+      .then(function(article){
+        if(!article || !article.extract) return null;
+        usedArticleTitles[article.title] = true;
+        var paragraph = extractParagraph(article.extract, wordPair.en);
+        if(!paragraph) return null;
+        var chunks = splitIntoSentences(paragraph).filter(function(s){ return countWords(s) >= 3; });
+        if(!chunks.length) chunks = [paragraph];
+        var url = 'https://' + targetLang + '.wikipedia.org/wiki/' + encodeURIComponent(article.title.replace(/ /g, '_'));
+
+        return Promise.all(chunks.map(function(chunk){
+          return translateText(chunk, targetLang, nativeLang);
+        })).then(function(translations){
+          var wordGloss = wordPair.en + ' — ' + wordPair.ru;
+          var items = [{type:'chapter', title: article.title}];
+          chunks.forEach(function(chunk, idx){
+            items.push({
+              type:'sentence',
+              text: chunk,
+              translation: translations[idx] || wordGloss,
+              source: idx === chunks.length - 1 ? {title: article.title, url: url, site:'Wikipedia', license:'CC BY-SA'} : null
+            });
+          });
+          return items;
+        });
+      })
+      .catch(function(){ return null; });
+  }
+
+  function fetchWordTopic(wordPair, targetLang, nativeLang){
+    return fetchTatoebaSentences(wordPair.en, targetLang, nativeLang)
+      .then(function(sentences){
+        if(sentences.length){
+          var items = [{type:'chapter', title: wordPair.en + ' · Tatoeba'}];
+          sentences.forEach(function(s, idx){
+            items.push({
+              type:'sentence',
+              text: s.text,
+              translation: s.translation,
+              source: idx === sentences.length - 1 ? {title:'Tatoeba', url:'https://tatoeba.org/', site:'Tatoeba', license:'CC BY 2.0 FR'} : null
+            });
+          });
+          return items;
+        }
+        return fetchWikipediaTopic(wordPair, targetLang, nativeLang);
+      })
+      .catch(function(){ return fetchWikipediaTopic(wordPair, targetLang, nativeLang); });
+  }
+
+  var elSentStatus = document.getElementById('sentStatus');
+  var elSentNextBtn = document.getElementById('sentNextBtn');
+
+  function setSentStatus(text){
+    if(text){
+      elSentStatus.textContent = text;
+      elSentStatus.style.display = 'block';
+    } else {
+      elSentStatus.style.display = 'none';
+    }
+  }
+
+  function shuffleWordQueue(){
+    wikiWordQueue = shuffle(wordList);
+    wikiWordCursor = 0;
+  }
+
+  function nextQueueWord(){
+    if(!wikiWordQueue.length) return null;
+    if(wikiWordCursor >= wikiWordQueue.length){
+      wikiWordQueue = shuffle(wordList);
+      wikiWordCursor = 0;
+    }
+    var w = wikiWordQueue[wikiWordCursor];
+    wikiWordCursor++;
+    return w;
+  }
+
+  var MAX_AUTO_RETRIES = 6;
+
+  function tryFetchOneTopic(attemptsLeft){
+    if(attemptsLeft <= 0) return Promise.resolve(null);
+    var w = nextQueueWord();
+    if(!w) return Promise.resolve(null);
+    return fetchWordTopic(w, wikiTargetLang, wikiNativeLang).then(function(items){
+      if(items && items.length) return items;
+      return tryFetchOneTopic(attemptsLeft - 1);
+    });
+  }
+
+  function runWikiBatch(count){
+    if(wikiFetchInFlight) return Promise.resolve();
+    wikiFetchInFlight = true;
+    lastWikiError = false;
+    setSentStatus('Finding the next topic…');
+    elSentNextBtn.style.display = 'none';
+
+    var chain = Promise.resolve();
+    var collected = [];
+    for(var n = 0; n < count; n++){
+      chain = chain.then(function(){
+        return tryFetchOneTopic(MAX_AUTO_RETRIES).then(function(items){
+          if(items) collected = collected.concat(items);
+        });
+      });
+    }
+
+    return chain.then(function(){
+      wikiFetchInFlight = false;
+      if(collected.length){
+        setSentStatus(null);
+        loadSentenceItems(collected);
+        elSentFileName.textContent = 'Wikipedia · ' + wikiTargetLang + ' · ' + totalWordCount + ' words';
+      } else {
+        lastWikiError = true;
+        setSentStatus('Could not connect to Wikipedia.');
+        elSentNextBtn.style.display = 'block';
+      }
+    }).catch(function(){
+      wikiFetchInFlight = false;
+      lastWikiError = true;
+      setSentStatus('No connection to Wikipedia.');
+      elSentNextBtn.style.display = 'block';
+      showToast('Could not connect to Wikipedia. Check your internet.');
+    });
+  }
+
+  function maybeAutoFetchMore(){
+    if(!wikiSessionStarted || wikiFetchInFlight || lastWikiError) return;
+    var remaining = sentenceItems.length - sentencePointer;
+    if(remaining <= PREFETCH_THRESHOLD){
+      runWikiBatch(WORDS_PER_BATCH);
+    }
+  }
+
+  elSentNextBtn.addEventListener('click', function(){
+    lastWikiError = false;
+    elSentNextBtn.style.display = 'none';
+    runWikiBatch(WORDS_PER_BATCH);
+  });
+
+  elWikiFetchBtn.addEventListener('click', function(){
+    if(!wordList.length){
+      showToast('First load a word dictionary in the "Words" tab.');
+      return;
+    }
+    resetSentenceSession();
+    wikiTargetLang = elWikiTargetLang.value;
+    wikiNativeLang = elWikiNativeLang.value;
+    shuffleWordQueue();
+    wikiSessionStarted = true;
+    elWikiFetchBtn.disabled = true;
+    elWikiFetchBtn.textContent = 'Finding the first topic…';
+    runWikiBatch(1).then(function(){
+      elWikiFetchBtn.disabled = false;
+      elWikiFetchBtn.textContent = 'Start';
+      elSentStartOverlay.classList.remove('show');
+    });
+  });
+
+  document.querySelectorAll('.card.glass, .overlay-card.glass, .progress-shell.glass').forEach(function(el){
+    initGlassTilt(el);
+  });
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function isLikelyPhone(){
+    var coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var narrowScreen = window.innerWidth <= 820;
+    return coarsePointer && narrowScreen;
+  }
+
+  var DECOR_PREF_KEY = 'malvina_decor_pref';
+  function loadDecorPref(){
+    try{
+      var raw = localStorage.getItem(DECOR_PREF_KEY);
+      return raw === null ? null : raw === '1';
+    }catch(e){ return null; }
+  }
+  function saveDecorPref(val){
+    try{ localStorage.setItem(DECOR_PREF_KEY, val ? '1' : '0'); }catch(e){}
+  }
+
+  var savedDecorPref = loadDecorPref();
+  var decorEnabled = reduceMotion ? false : (savedDecorPref !== null ? savedDecorPref : !isLikelyPhone());
+  var elDecorToggleBtn = document.getElementById('decorToggleBtn');
+  var elSparkleLayer = document.getElementById('sparkleLayer');
+  var elButterfly = document.getElementById('butterfly');
+
+  if(reduceMotion && elDecorToggleBtn){
+    elDecorToggleBtn.style.display = 'none';
+  }
+
+  if(!reduceMotion){
+    document.documentElement.classList.toggle('perf-mode', !decorEnabled);
+    if(elDecorToggleBtn) document.getElementById('decorIcon').textContent = decorEnabled ? '✨' : '🚫';
+  }
+
+  if(elDecorToggleBtn){
+    elDecorToggleBtn.addEventListener('click', function(){
+      decorEnabled = !decorEnabled;
+      saveDecorPref(decorEnabled);
+      document.getElementById('decorIcon').textContent = decorEnabled ? '✨' : '🚫';
+      document.documentElement.classList.toggle('perf-mode', !decorEnabled);
+      if(!decorEnabled){
+        if(elSparkleLayer) elSparkleLayer.innerHTML = '';
+        if(elButterfly) elButterfly.classList.remove('visible');
+      }
+    });
+  }
+
+  if(!reduceMotion){
+    var SPARKLE_SVG = '<svg viewBox="0 0 24 24"><path d="M12 0 L14.2 9.8 L24 12 L14.2 14.2 L12 24 L9.8 14.2 L0 12 L9.8 9.8 Z" fill="var(--slime)"/></svg>';
+
+    function spawnSparkle(){
+      if(!elSparkleLayer || !decorEnabled) return;
+      var el = document.createElement('div');
+      el.className = 'sparkle';
+      var size = 6 + Math.random() * 9;
+      el.style.width = size + 'px';
+      el.style.height = size + 'px';
+      el.style.left = (2 + Math.random() * 92) + 'vw';
+      el.style.top = (4 + Math.random() * 88) + 'vh';
+      el.innerHTML = SPARKLE_SVG;
+      elSparkleLayer.appendChild(el);
+      setTimeout(function(){ el.remove(); }, 1800);
+    }
+
+    function spawnShootingStar(){
+      if(!elSparkleLayer || !decorEnabled) return;
+      var startX = 5 + Math.random() * 55;
+      var startY = -2 + Math.random() * 22;
+      var angle = 22 + Math.random() * 26;
+      var length = 55 + Math.random() * 35;
+      var rad = angle * Math.PI / 180;
+      var dx = Math.cos(rad) * length;
+      var dy = Math.sin(rad) * length;
+      var dur = 0.9 + Math.random() * 0.5;
+
+      var el = document.createElement('div');
+      el.className = 'shooting-star';
+      el.style.left = startX + 'vw';
+      el.style.top = startY + 'vh';
+      el.style.setProperty('--dx', dx + 'vmin');
+      el.style.setProperty('--dy', dy + 'vmin');
+      el.style.setProperty('--dur', dur + 's');
+
+      var body = document.createElement('div');
+      body.className = 'shooting-star-body';
+      body.style.transform = 'rotate(' + (angle + 180) + 'deg)';
+      el.appendChild(body);
+
+      elSparkleLayer.appendChild(el);
+      setTimeout(function(){ el.remove(); }, dur * 1000 + 150);
+    }
+
+    (function scheduleSparkles(){
+      spawnSparkle();
+      setTimeout(scheduleSparkles, 3200 + Math.random() * 3800);
+    })();
+
+    (function scheduleShootingStars(){
+      setTimeout(function(){
+        spawnShootingStar();
+        scheduleShootingStars();
+      }, (9000 + Math.random() * 9000) * 0.65);
+    })();
+  }
+
+  if(!reduceMotion && elButterfly){
+    var bx = window.innerWidth * 0.5;
+    var by = window.innerHeight * 0.35;
+
+    function pickButterflyTarget(){
+      var marginX = 40;
+      var marginTop = 80;
+      var marginBottom = 120;
+      return {
+        x: marginX + Math.random() * Math.max(1, window.innerWidth - marginX * 2),
+        y: marginTop + Math.random() * Math.max(1, window.innerHeight - marginTop - marginBottom)
+      };
+    }
+
+    function butterflyLoop(){
+      if(!decorEnabled){
+        setTimeout(butterflyLoop, 2500);
+        return;
+      }
+      elButterfly.classList.add('visible');
+      elButterfly.classList.remove('landed');
+      var target = pickButterflyTarget();
+      var dist = Math.hypot(target.x - bx, target.y - by);
+      var duration = Math.max(3.2, Math.min(9, dist / 85));
+      elButterfly.style.transition = 'opacity 1.6s ease, transform ' + duration + 's cubic-bezier(.45,.05,.3,1)';
+      elButterfly.style.transform = 'translate(' + target.x + 'px,' + target.y + 'px)';
+      bx = target.x; by = target.y;
+      setTimeout(function(){
+        if(decorEnabled) elButterfly.classList.add('landed');
+        var dwell = 3000 + Math.random() * 5000;
+        setTimeout(butterflyLoop, dwell);
+      }, duration * 1000);
+    }
+
+    setTimeout(function(){
+      elButterfly.style.transform = 'translate(' + bx + 'px,' + by + 'px)';
+      butterflyLoop();
+    }, 2200);
+  }
+
+  /* ---------- word generator wizard (topic -> Wikipedia glossary) ---------- */
+  (function(){
+    var elOpenGenBtn = document.getElementById('openGenBtn');
+    var elGenOverlay = document.getElementById('genOverlay');
+    var elGenStepWelcome = document.getElementById('genStepWelcome');
+    var elGenStepLang = document.getElementById('genStepLang');
+    var elGenStepTopic = document.getElementById('genStepTopic');
+    var elGenStepProgress = document.getElementById('genStepProgress');
+    var elGenStepReview = document.getElementById('genStepReview');
+    var elGenStartBtn = document.getElementById('genStartBtn');
+    var elGenCancel1Btn = document.getElementById('genCancel1Btn');
+    var elGenNativeGrid = document.getElementById('genNativeGrid');
+    var elGenTargetGrid = document.getElementById('genTargetGrid');
+    var elGenLangNextBtn = document.getElementById('genLangNextBtn');
+    var elGenTopicInput = document.getElementById('genTopicInput');
+    var elGenSearchBtn = document.getElementById('genSearchBtn');
+    var elGenErrorBanner = document.getElementById('genErrorBanner');
+    var elGenErrorText = document.getElementById('genErrorText');
+    var elGenErrorFallbackLink = document.getElementById('genErrorFallbackLink');
+    var elGenProgressFill = document.getElementById('genProgressFill');
+    var elGenProgressPct = document.getElementById('genProgressPct');
+    var elGenProgressStatus = document.getElementById('genProgressStatus');
+    var elGenReviewList = document.getElementById('genReviewList');
+    var elGenReviewCount = document.getElementById('genReviewCount');
+    var elGenRetryBtn = document.getElementById('genRetryBtn');
+    var elGenFinishBtn = document.getElementById('genFinishBtn');
+
+    if(!elOpenGenBtn || !elGenOverlay) return;
+
+    var GEN_WORKER_URL = 'https://nolanmomsucks.miha7265.workers.dev/';
+    var GEN_APP_TOKEN = 'malvina-9f2c7ab1-change-me';
+    var genNativeLang = 'ru';
+    var genTargetLang = 'en';
+    var genItems = [];
+    var genItemSeq = 0;
+    var genCurrentTopic = '';
+    var GEN_MAX_SHOWN = 75;
+
+    function genShowStep(step){
+      [elGenStepWelcome, elGenStepLang, elGenStepTopic, elGenStepProgress, elGenStepReview].forEach(function(s){
+        s.style.display = (s === step) ? 'flex' : 'none';
+      });
+    }
+
+    function genBuildLangGrid(container, selectedCode, onPick){
+      container.innerHTML = '';
+      WIKI_LANGS.forEach(function(lang){
+        var card = document.createElement('div');
+        card.className = 'gen-lang-card' + (lang.code === selectedCode ? ' selected' : '');
+        card.textContent = lang.name;
+        card.addEventListener('click', function(){
+          var kids = container.querySelectorAll('.gen-lang-card');
+          for(var i = 0; i < kids.length; i++) kids[i].classList.remove('selected');
+          card.classList.add('selected');
+          onPick(lang.code);
+        });
+        container.appendChild(card);
+      });
+    }
+
+    elOpenGenBtn.addEventListener('click', function(){
+      elStartOverlay.classList.remove('show');
+      elGenOverlay.classList.add('show');
+      genShowStep(elGenStepWelcome);
+    });
+
+    elGenCancel1Btn.addEventListener('click', function(){
+      elGenOverlay.classList.remove('show');
+      elCancelChangeTopicBtn.style.display = 'none';
+      elStartOverlay.classList.add('show');
+    });
+
+    elGenErrorFallbackLink.addEventListener('click', function(){
+      elGenOverlay.classList.remove('show');
+      elCancelChangeTopicBtn.style.display = 'none';
+      elStartOverlay.classList.add('show');
+    });
+
+    var GEN_RANDOM_TOPICS = [
+      'cooking', 'travel', 'sports', 'music', 'movies', 'nature and animals',
+      'technology', 'history', 'fashion', 'space', 'architecture', 'health and fitness',
+      'cars', 'art', 'science', 'business and finance', 'photography', 'gardening',
+      'coffee and tea', 'board games'
+    ];
+
+    var elStartDemoBtn = document.getElementById('startDemoBtn');
+    if(elStartDemoBtn){
+      elStartDemoBtn.addEventListener('click', function(){
+        genIsRandomFlow = true;
+        genBuildLangGrid(elGenNativeGrid, genNativeLang, function(code){ genNativeLang = code; });
+        genBuildLangGrid(elGenTargetGrid, genTargetLang, function(code){ genTargetLang = code; });
+        elStartOverlay.classList.remove('show');
+        elGenOverlay.classList.add('show');
+        genShowStep(elGenStepLang);
+      });
+    }
+
+    var genIsRandomFlow = false;
+
+    elGenStartBtn.addEventListener('click', function(){
+      genIsRandomFlow = false;
+      genBuildLangGrid(elGenNativeGrid, genNativeLang, function(code){ genNativeLang = code; });
+      genBuildLangGrid(elGenTargetGrid, genTargetLang, function(code){ genTargetLang = code; });
+      genShowStep(elGenStepLang);
+    });
+
+    elGenLangNextBtn.addEventListener('click', function(){
+      if(genIsRandomFlow){
+        var topic = GEN_RANDOM_TOPICS[Math.floor(Math.random() * GEN_RANDOM_TOPICS.length)];
+        genShowStep(elGenStepProgress);
+        genRunSearch(topic);
+        return;
+      }
+      genShowStep(elGenStepTopic);
+      setTimeout(function(){ elGenTopicInput.focus(); }, 50);
+    });
+
+    var elGenLangBackBtn = document.getElementById('genLangBackBtn');
+    elGenLangBackBtn.addEventListener('click', function(){
+      if(genIsRandomFlow){
+        elGenOverlay.classList.remove('show');
+        elCancelChangeTopicBtn.style.display = 'none';
+        elStartOverlay.classList.add('show');
+        return;
+      }
+      genShowStep(elGenStepWelcome);
+    });
+
+    var elGenTopicBackBtn = document.getElementById('genTopicBackBtn');
+    elGenTopicBackBtn.addEventListener('click', function(){
+      genHideError();
+      genShowStep(elGenStepLang);
+    });
+
+    elGenSearchBtn.addEventListener('click', function(){
+      var topic = elGenTopicInput.value.trim();
+      if(!topic){ showToast('Enter a topic.'); return; }
+      genShowStep(elGenStepProgress);
+      genRunSearch(topic);
+    });
+
+    elGenTopicInput.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        e.stopPropagation();
+        elGenSearchBtn.click();
+      }
+    });
+
+    elGenRetryBtn.addEventListener('click', function(){
+      genShowStep(elGenStepTopic);
+    });
+
+    elGenFinishBtn.addEventListener('click', function(){
+      var pairs = genItems.filter(function(it){ return !it.removed && it.target && it.native; })
+        .map(function(it){ return {en: it.target, ru: it.native}; });
+      if(pairs.length === 0){
+        showToast('The list is empty — keep at least one word.');
+        return;
+      }
+      var topicLabel = elGenTopicInput.value.trim();
+      wordList = pairs;
+      wordListContext = topicLabel;
+      wordListTargetLang = genTargetLang;
+      wordListNativeLang = genNativeLang;
+      usedArticleTitles = {};
+      contextCache = null;
+      elFileName.textContent = 'Topic "' + topicLabel + '" (' + wordList.length + ' words)';
+      elGenOverlay.classList.remove('show');
+      startSession();
+    });
+
+    function genSetProgress(pct, status){
+      elGenProgressFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      elGenProgressPct.textContent = Math.round(pct) + '%';
+      if(status) elGenProgressStatus.textContent = status;
+    }
+
+    function genParsePairs(text){
+      var out = [];
+      var seen = {};
+      String(text || '').split(/\r?\n/).forEach(function(line){
+        line = line.trim();
+        if(!line) return;
+        var sep = line.indexOf(';') !== -1 ? ';' : (line.indexOf(':') !== -1 ? ':' : null);
+        if(!sep) return;
+        var parts = line.split(sep);
+        var target = (parts[0] || '').trim().replace(/^[\-\*\d\.\)\s]+/, '');
+        var native = (parts.slice(1).join(sep) || '').trim();
+        if(!target || !native) return;
+        if(target.length > 60 || native.length > 100) return;
+        var key = target.toLowerCase();
+        if(seen[key]) return;
+        seen[key] = true;
+        out.push({target: target, native: native});
+      });
+      return out;
+    }
+
+    function genFetchWords(topic, count, excludeList){
+      return fetchWithTimeout(GEN_WORKER_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-App-Token': GEN_APP_TOKEN},
+        body: JSON.stringify({
+          topic: topic,
+          targetLang: genTargetLang,
+          nativeLang: genNativeLang,
+          count: count,
+          exclude: excludeList || []
+        })
+      }, 25000).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(data){
+          if(!r.ok){
+            var err = new Error((data && data.error) ? data.error : ('worker http ' + r.status));
+            err.status = r.status;
+            throw err;
+          }
+          return data;
+        });
+      }).then(function(data){
+        if(data.error) throw new Error(data.error);
+        var pairs = genParsePairs(data.text);
+        if(!pairs.length) throw new Error('empty result');
+        return pairs;
+      });
+    }
+
+    var genProgressTimer = null;
+    function genStartFakeProgress(){
+      clearInterval(genProgressTimer);
+      var pct = 8;
+      genSetProgress(pct, 'Finding suitable words…');
+      genProgressTimer = setInterval(function(){
+        pct += (90 - pct) * 0.12;
+        genSetProgress(pct, 'Finding suitable words…');
+      }, 220);
+    }
+    function genStopFakeProgress(){
+      clearInterval(genProgressTimer);
+      genProgressTimer = null;
+    }
+
+    var GEN_ERROR_MESSAGES = {
+      offline: 'No internet connection. Check it and try again.',
+      network: 'Could not connect to the service. Try again in a minute.',
+      server: 'The service is unavailable right now. Try again in a minute.',
+      empty: 'Almost nothing was found for this topic. Try phrasing it differently.',
+      unknown: 'Something went wrong. Try again.'
+    };
+
+    function genClassifyError(err){
+      if(navigator.onLine === false) return 'offline';
+      var msg = String((err && err.message) || err || '');
+      if(msg === 'timeout' || /fetch|network/i.test(msg)) return 'network';
+      if(/^worker http [45]\d\d/.test(msg) || /forbidden|error/i.test(msg)) return 'server';
+      if(msg === 'empty result') return 'empty';
+      return 'unknown';
+    }
+
+    function genShowError(err){
+      if(err && err.status === 429 && err.message){
+        elGenErrorText.textContent = err.message;
+        elGenErrorBanner.style.display = 'block';
+        return;
+      }
+      var kind = genClassifyError(err);
+      elGenErrorText.textContent = GEN_ERROR_MESSAGES[kind] || GEN_ERROR_MESSAGES.unknown;
+      elGenErrorBanner.style.display = 'block';
+    }
+
+    function genHideError(){
+      elGenErrorBanner.style.display = 'none';
+    }
+
+    function genRunSearch(topic){
+      genItems = [];
+      genCurrentTopic = topic;
+      elGenReviewList.innerHTML = '';
+      genHideError();
+      genStartFakeProgress();
+
+      genFetchWords(topic, GEN_MAX_SHOWN, []).then(function(pairs){
+        genStopFakeProgress();
+        genSetProgress(100, 'Done!');
+        setTimeout(function(){
+          pairs.forEach(function(p){ genAddReviewItem(p.target, p.native); });
+          genUpdateReviewCount();
+          genShowStep(elGenStepReview);
+        }, 250);
+      }).catch(function(err){
+        genStopFakeProgress();
+        genShowStep(elGenStepTopic);
+        genShowError(err);
+      });
+    }
+
+    function genUpdateReviewCount(){
+      var active = genItems.filter(function(it){ return !it.removed; }).length;
+      elGenReviewCount.textContent = 'Words in list: ' + active;
+    }
+
+    function genAddReviewItem(target, native){
+      var id = 'gi' + (genItemSeq++);
+      var item = {id: id, target: target, native: native, removed: false};
+      genItems.push(item);
+
+      var row = document.createElement('div');
+      row.className = 'gen-review-row';
+
+      var wordEl = document.createElement('div');
+      wordEl.className = 'gen-review-word';
+      var targetEl = document.createElement('div');
+      targetEl.className = 'gen-review-target notranslate';
+      targetEl.translate = false;
+      targetEl.textContent = target;
+      var nativeEl = document.createElement('div');
+      nativeEl.className = 'gen-review-native notranslate';
+      nativeEl.translate = false;
+      nativeEl.textContent = native;
+      wordEl.appendChild(targetEl);
+      wordEl.appendChild(nativeEl);
+
+      var removeBtn = document.createElement('button');
+      removeBtn.className = 'gen-review-btn gen-btn-remove';
+      removeBtn.type = 'button';
+      removeBtn.title = 'Remove';
+      removeBtn.textContent = '✕';
+
+      removeBtn.addEventListener('click', function(){
+        item.removed = !item.removed;
+        row.classList.toggle('removed', item.removed);
+        removeBtn.textContent = item.removed ? '↺' : '✕';
+        genUpdateReviewCount();
+      });
+
+      row.appendChild(wordEl);
+      row.appendChild(removeBtn);
+      elGenReviewList.appendChild(row);
+    }
+  })();
+
+})();
+</script>
+
+</body>
+</html>
